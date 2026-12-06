@@ -252,6 +252,12 @@ Every release must have a new, higher number:
    only final ones (so a beta never reaches Stable users, and a final reaches both). Installed copies read them from
    `https://raw.githubusercontent.com/flowcat-software/vandal/update-manifests/<channel>.json` (cached for
    up to 5 minutes). Check the run is green and the manifest shows the new version.
+8. Publishing a final release (not a beta) also starts the **winget** workflow
+   (`.github/workflows/winget.yml`). It runs [komac](https://github.com/russellbanks/Komac),
+   which opens a pull request on [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs)
+   that adds the new version of `FlowcatSoftware.Vandal`. winget's pipeline installs it in a
+   sandbox, then a moderator merges it, usually within a few days. Check the run links a PR. If
+   the run fails, run **Actions › winget › Run workflow** with the tag.
 
 **Pulling a bad release:** turn it back into a draft on GitHub (or delete it), then run
 **Actions › Publish updates › Run workflow**. A manual run sets each channel to the highest

@@ -1,0 +1,82 @@
+# Opens the pull request that adds each final release to winget (PLAN 4E), so
+# `winget install FlowcatSoftware.Vandal` and `winget upgrade` find it.
+#
+# - A final release is published ("released": prereleases and drafts never
+#   trigger this, so betas stay off winget): komac copies the last manifest in
+#   microsoft/winget-pkgs, swaps in the new installer's URL, hash and release
+#   notes, and opens a PR from the token owner's fork. winget's own pipeline
+#   then installs it in a sandbox, and a moderator merges it (hours to a few days).
+# - Run it by hand (Actions > winget > Run workflow) with a tag, to retry.
+#
+# komac (github.com/russellbanks/Komac) is downloaded as its release binary,
+# checked by hash. WINGET_TOKEN is a classic token with only the public_repo
+# scope (komac can't open PRs with a fine-grained one): it can fork
+# winget-pkgs and open the PR, nothing in this repo. It lives in the winget
+# environment, which only v* tags can use.
+#
+# The package's first version (1.0.0) was submitted by hand; this only updates it.
+name: winget
+
+on:
+  release:
+    types: [released]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to submit, e.g. v1.0.1"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: winget
+  cancel-in-progress: false
+
+jobs:
+  submit:
+    runs-on: ubuntu-latest
+    environment: winget
+    timeout-minutes: 15
+    env:
+      KOMAC_VERSION: 2.17.2
+      KOMAC_SHA256: b03b020eec98acfb0b53e284a6e21815b884be33de6785b97e7a120f0e748966
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - name: Check the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          case "$TAG" in
+            v*-*) echo "$TAG is a prerelease: winget gets final releases only." >&2; exit 1 ;;
+            v[0-9]*) ;;
+            *) echo "\"$TAG\" isn't a version tag." >&2; exit 1 ;;
+          esac
+          version="${TAG#v}"
+          url="https://github.com/${GITHUB_REPOSITORY}/releases/download/$TAG/Vandal_${version}_x64-setup.exe"
+          # Published, not a draft, and the installer is there under the expected name.
+          gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json isDraft,isPrerelease \
+            -q 'if .isDraft or .isPrerelease then error("not a published final release") else empty end'
+          curl -fsSIL -o /dev/null "$url"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "URL=$url" >> "$GITHUB_ENV"
+
+      - name: Install komac
+        run: |
+          asset="komac-$KOMAC_VERSION-x86_64-unknown-linux-gnu.tar.gz"
+          curl -fsSL -o "$RUNNER_TEMP/$asset" \
+            "https://github.com/russellbanks/Komac/releases/download/v$KOMAC_VERSION/$asset"
+          echo "$KOMAC_SHA256  $RUNNER_TEMP/$asset" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/komac"
+          tar -xzf "$RUNNER_TEMP/$asset" -C "$RUNNER_TEMP/komac"
+          komac="$(find "$RUNNER_TEMP/komac" -type f -name komac | head -1)"
+          chmod +x "$komac"
+          "$komac" --version
+          echo "KOMAC=$komac" >> "$GITHUB_ENV"
+
+      - name: Open the winget-pkgs pull request
+        env:
+          GITHUB_TOKEN: ${{ secrets.WINGET_TOKEN }}
+          KOMAC_NO_UPDATE_NOTIFIER: "1"
+        run: |
+          "$KOMAC" update FlowcatSoftware.Vandal --version "$VERSION" --urls "$URL" --submit
