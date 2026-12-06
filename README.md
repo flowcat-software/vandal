@@ -511,8 +511,7 @@ nothing installs while you're capturing.
 - **Check for updates automatically** can be turned off. Vandal then never checks unless you
   press Check now.
 - **Update channel:** Stable, the default, gets final releases only. Beta also gets the test
-  versions before each release. Before 1.0 every release was a beta, so installs from then
-  were on Beta: 1.0.0 moves them to Stable once, and you can choose Beta again.
+  versions before each release.
 - You can always update by hand: run a newer installer over the old version.
 
 Versions before 0.3.0-beta.7 can't update themselves: install beta.7 or later by hand once.

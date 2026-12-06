@@ -47,7 +47,7 @@ function today() {
 
 function bump(version) {
   if (!version || !parseVersion(version))
-    fail(`"${version ?? ""}" is not a version like 0.3.0-beta.2`);
+    fail(`"${version ?? ""}" is not a version like 1.1.0 or 1.1.0-beta.1`);
   const pkg = JSON.parse(read(FILES.pkg));
   const previous = pkg.version;
   // The updater only offers higher versions (PLAN Versioning).
@@ -76,7 +76,7 @@ function bump(version) {
 
 function check(tag) {
   const version = versionFromTag(tag ?? "");
-  if (!version) fail(`"${tag ?? ""}" is not a version tag like v0.3.0-beta.1`);
+  if (!version) fail(`"${tag ?? ""}" is not a version tag like v1.1.0 or v1.1.0-beta.1`);
   const found = {
     [FILES.pkg]: JSON.parse(read(FILES.pkg)).version,
     [FILES.lock]: JSON.parse(read(FILES.lock)).version,

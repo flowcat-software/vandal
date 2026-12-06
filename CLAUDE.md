@@ -2,7 +2,7 @@
 
 Tray-resident Windows screen capture + markup tool. Tauri 2 (Rust) + React/TS (Vite).
 **Read `internal/PLAN.md` before starting work** (its Status section says where we are). Work only
-on the current phase unless asked. Current phase: **3 (polish, private beta testing)**. Plan each
+on the current phase unless asked. Current phase: **4 (going public: 1.0.0 released 2026-12-06; 4E winget and Microsoft Store next)**. Plan each
 sub-phase with the user first, then build one feature per increment, confirmed by the user and
 committed before the next one. Warn the user before changes that restart the dev app (Rust,
 `Cargo.toml`, `tauri.conf.json`): they are often using it. Commit here once an increment is

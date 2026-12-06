@@ -1,7 +1,7 @@
 # Builds the Windows installer (PLAN 3C.2), signed for the updater (PLAN 3P.1)
 # and code-signed for Windows (PLAN 4A).
 #
-# - Push a version tag (v0.3.0-beta.1): run the dependency audit and the checks,
+# - Push a version tag (v1.1.0, or v1.1.0-beta.1 for a prerelease): run the dependency audit and the checks,
 #   build, and create a
 #   *draft* GitHub release with the installer, a checksum and the CHANGELOG
 #   notes. Richard installs it, then publishes it by hand.
