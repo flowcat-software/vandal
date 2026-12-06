@@ -160,6 +160,11 @@ jobs:
             "$(cygpath -w "$dir/metadata.json")" \
             "$(cygpath -w "$dir/tauri.release.json")"
 
+      # The third-party notices installed beside vandal.exe (PLAN 4B, Settings ›
+      # About). Fails if a crate's license isn't in src-tauri/about.toml.
+      - name: Generate the third-party notices
+        run: node scripts/licenses.mjs
+
       # Signs the installer for the updater (a .sig beside it). Only this step gets
       # the key, and it reuses the dist/ built above instead of running Vite again
       # (the generated config empties beforeBuildCommand), so no npm script or
@@ -172,20 +177,22 @@ jobs:
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-        run: npx tauri build --config "$TAURI_RELEASE_CONFIG"
+        run: npx tauri build --config "$TAURI_RELEASE_CONFIG" --config src-tauri/tauri.licenses.conf.json
 
       # Fails the release if the installer, or the app inside it, isn't signed by
       # our certificate with a timestamp (which keeps the signature valid after
       # the certificate expires). The app is checked as extracted from the
       # installer: Tauri restores target/release/vandal.exe after bundling, so
-      # that copy is unsigned. PowerShell, so Git Bash doesn't turn /pa into a path.
+      # that copy is unsigned. Also fails if the installer lacks the third-party
+      # notices (PLAN 4B). PowerShell, so Git Bash doesn't turn /pa into a path.
       - name: Check the Windows signatures
         shell: pwsh
         run: |
           $installer = (Get-ChildItem src-tauri/target/release/bundle/nsis/*-setup.exe).FullName
           $extracted = Join-Path $env:RUNNER_TEMP "installer-contents"
-          7z e $installer vandal.exe "-o$extracted" -y | Out-Null
+          7z e $installer vandal.exe licenses.html "-o$extracted" -y | Out-Null
           if ($LASTEXITCODE -ne 0) { throw "Couldn't extract vandal.exe from $installer" }
+          if (-not (Test-Path (Join-Path $extracted "licenses.html"))) { throw "No third-party notices in $installer" }
           $files = @($installer, (Join-Path $extracted "vandal.exe"))
           foreach ($f in $files) {
             $out = & $env:SIGNTOOL verify /pa /v $f | Out-String

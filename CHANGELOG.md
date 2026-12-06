@@ -6,6 +6,11 @@ All notable changes to Vandal are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Open-source licenses** in **Settings › About**: the licenses of the open-source packages
+  Vandal is built with, on a page installed with the app, so it opens offline.
+
 ## [1.0.0-beta.1] - 2026-12-06
 
 ### Changed

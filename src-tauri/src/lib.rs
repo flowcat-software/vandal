@@ -91,6 +91,7 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             commands::open_flowcat_site,
             commands::open_extension_page,
             commands::open_quick_start,
+            commands::open_licenses,
             commands::open_issues,
             commands::editor_folder_position,
             commands::editor_flip,

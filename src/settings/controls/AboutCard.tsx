@@ -72,6 +72,13 @@ export function AboutCard({ id }: ControlProps<AboutItem>) {
           >
             Report a bug or suggest an idea
           </button>
+          <button
+            type="button"
+            className={styles.aboutLink}
+            onClick={() => void commands.openLicenses()}
+          >
+            Open-source licenses
+          </button>
         </div>
       </div>
     </div>

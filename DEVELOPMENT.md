@@ -146,6 +146,16 @@ Local installers have no updater signature (`.sig`): only CI has the updater's p
 ("A public key has been found, but no private key"). Use `build:local`, or add
 `--config '{"bundle":{"createUpdaterArtifacts":false}}'`. `--no-bundle` builds aren't affected.
 
+**Third-party notices:** installers ship `licenses.html` beside `vandal.exe`, the licenses of
+every crate and npm package Vandal is built with; Settings › About › Open-source licenses opens
+it. `build:local` and the release workflow generate it with `node scripts/licenses.mjs` and add
+it through `src-tauri/tauri.licenses.conf.json`. The script downloads
+[cargo-about](https://github.com/EmbarkStudios/cargo-about) once into `node_modules/.cache`,
+pinned by hash in `scripts/licensesLib.mjs` (bump the version and hash together). **A crate under
+a license not listed in `src-tauri/about.toml` fails the build:** check that it can ship in a
+GPL-3.0-or-later app before adding it there. Dev builds and `--no-bundle` builds don't have the
+page, so About opens Vandal's own license on GitHub instead.
+
 **Symbols:** release builds keep function names and lines in `vandal.pdb`, never in the exe or
 the installer. `build:local` copies the exe and its `.pdb` to
 `src-tauri/target/release/bundle/symbols/Vandal_<version>/`, and each CI run keeps them as the

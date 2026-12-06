@@ -15,6 +15,7 @@ import { localBuildVersion } from "./releaseLib.mjs";
 
 const TARGET = "src-tauri/target";
 const OVERLAY = `${TARGET}/local-build.conf.json`;
+const LICENSES = `${TARGET}/licenses/licenses.html`;
 
 function fail(message) {
   console.error(`build:local: ${message}`);
@@ -54,10 +55,26 @@ mkdirSync(TARGET, { recursive: true });
 writeFileSync(OVERLAY, JSON.stringify(overlay, null, 2) + "\n");
 
 const extra = process.argv.slice(2);
+const bundle = !extra.includes("--no-bundle");
+
+// Installers ship the third-party notices beside vandal.exe (PLAN 4B), as
+// release builds do.
+if (bundle) {
+  const notices = spawnSync(`node scripts/licenses.mjs ${LICENSES} ${version}`, {
+    stdio: "inherit",
+    shell: true,
+  });
+  if (notices.status !== 0) fail("couldn't generate the third-party notices");
+}
 // One command string: npm is npm.cmd on Windows, which needs a shell, and Node
 // deprecates passing an argument array along with `shell`.
 const quote = (arg) => (/^[\w./:=-]+$/.test(arg) ? arg : `"${arg.replace(/"/g, '\\"')}"`);
-const command = ["npm run tauri -- build --config", OVERLAY, ...extra.map(quote)].join(" ");
+const configs = bundle ? [OVERLAY, "src-tauri/tauri.licenses.conf.json"] : [OVERLAY];
+const command = [
+  "npm run tauri -- build",
+  ...configs.flatMap((config) => ["--config", config]),
+  ...extra.map(quote),
+].join(" ");
 const result = spawnSync(command, {
   stdio: "inherit",
   shell: true,
@@ -79,7 +96,7 @@ for (const file of ["vandal.exe", "vandal.pdb"]) {
 }
 console.log(`build:local: symbols kept in ${symbols}`);
 
-const output = extra.includes("--no-bundle")
+const output = !bundle
   ? `${TARGET}/release/vandal.exe`
   : `${TARGET}/release/bundle/nsis/Vandal_${version}_x64-setup.exe`;
 if (existsSync(output)) console.log(`\nbuild:local: Vandal ${version} built:\n  ${output}`);

@@ -159,6 +159,13 @@ export const commands = {
 	 */
 	openQuickStart: () => __TAURI_INVOKE<void>("open_quick_start"),
 	/**
+	 *  The third-party notices page (Settings › About, PLAN 4B) in the default
+	 *  browser. Installer builds ship it beside vandal.exe
+	 *  (`tauri.licenses.conf.json`); dev builds don't have it, so they open Vandal's
+	 *  own license on GitHub instead.
+	 */
+	openLicenses: () => __TAURI_INVOKE<void>("open_licenses"),
+	/**
 	 *  GitHub's new-issue page, to report a bug or suggest an idea (Settings ›
 	 *  About). A fixed address, like `open_project_page`.
 	 */

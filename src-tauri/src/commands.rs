@@ -176,6 +176,28 @@ pub fn open_flowcat_site() {
         .spawn();
 }
 
+/// The third-party notices page (Settings › About, PLAN 4B) in the default
+/// browser. Installer builds ship it beside vandal.exe
+/// (`tauri.licenses.conf.json`); dev builds don't have it, so they open Vandal's
+/// own license on GitHub instead.
+#[tauri::command]
+#[specta::specta]
+pub fn open_licenses(app: AppHandle) {
+    let notices = app
+        .path()
+        .resource_dir()
+        .map(|dir| dir.join("licenses.html"))
+        .ok()
+        .filter(|path| path.is_file());
+    let target = match notices {
+        Some(path) => path.into_os_string(),
+        None => "https://github.com/flowcat-software/vandal/blob/main/LICENSE".into(),
+    };
+    let _ = std::process::Command::new("explorer.exe")
+        .arg(target)
+        .spawn();
+}
+
 /// The quick start guide on the website (Settings › About, the welcome
 /// toast's Guide). A fixed address, like `open_project_page`.
 #[tauri::command]

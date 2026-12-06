@@ -1,0 +1,21 @@
+# cargo-about's config for the third-party notices (PLAN 4B, scripts/licenses.mjs).
+#
+# A crate under a license that isn't listed fails the installer build. Before
+# adding one, check it can ship in a GPL-3.0-or-later app. The order is the
+# preference for crates offering a choice ("MIT OR Apache-2.0" picks MIT).
+# GPL-3.0-or-later is Vandal's own; the notices page leaves Vandal out.
+accepted = [
+  "MIT",
+  "Apache-2.0",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "ISC",
+  "Zlib",
+  "BSL-1.0",
+  "Unicode-3.0",
+  "MPL-2.0",
+  "GPL-3.0-or-later",
+]
+targets = ["x86_64-pc-windows-msvc"]
+ignore-build-dependencies = true
+ignore-dev-dependencies = true
