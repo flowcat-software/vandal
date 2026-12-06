@@ -174,13 +174,19 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: npx tauri build --config "$TAURI_RELEASE_CONFIG"
 
-      # Fails the release if the app or the installer isn't signed by our
-      # certificate with a timestamp (which keeps the signature valid after the
-      # certificate expires). PowerShell, so Git Bash doesn't turn /pa into a path.
+      # Fails the release if the installer, or the app inside it, isn't signed by
+      # our certificate with a timestamp (which keeps the signature valid after
+      # the certificate expires). The app is checked as extracted from the
+      # installer: Tauri restores target/release/vandal.exe after bundling, so
+      # that copy is unsigned. PowerShell, so Git Bash doesn't turn /pa into a path.
       - name: Check the Windows signatures
         shell: pwsh
         run: |
-          $files = @("src-tauri/target/release/vandal.exe") + (Get-ChildItem src-tauri/target/release/bundle/nsis/*-setup.exe).FullName
+          $installer = (Get-ChildItem src-tauri/target/release/bundle/nsis/*-setup.exe).FullName
+          $extracted = Join-Path $env:RUNNER_TEMP "installer-contents"
+          7z e $installer vandal.exe "-o$extracted" -y | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw "Couldn't extract vandal.exe from $installer" }
+          $files = @($installer, (Join-Path $extracted "vandal.exe"))
           foreach ($f in $files) {
             $out = & $env:SIGNTOOL verify /pa /v $f | Out-String
             Write-Output $out
