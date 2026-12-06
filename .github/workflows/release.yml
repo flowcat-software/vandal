@@ -1,4 +1,5 @@
-# Builds the Windows installer (PLAN 3C.2), signed for the updater (PLAN 3P.1).
+# Builds the Windows installer (PLAN 3C.2), signed for the updater (PLAN 3P.1)
+# and code-signed for Windows (PLAN 4A).
 #
 # - Push a version tag (v0.3.0-beta.1): run the dependency audit and the checks,
 #   build, and create a
@@ -85,15 +86,87 @@ jobs:
           cargo clippy --all-targets -- -D warnings
           cargo test
 
+      # Windows code signing (PLAN 4A) through Azure Artifact Signing. GitHub
+      # proves to Azure that this is the release environment of this repo (OIDC,
+      # the app registration's federated credential), so no Azure secret is
+      # stored. Logged in after the checks, so only the build itself runs with it.
+      - name: Log in to Azure for code signing
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      # signtool signs through Microsoft's Artifact Signing plugin (a dlib), pinned
+      # by hash. The signCommand only exists in this generated config, so local
+      # builds stay unsigned. Tauri runs it on vandal.exe before bundling, the
+      # uninstaller and the installer, all before the updater .sig is made, so the
+      # .sig, SHA256SUMS.txt and the attestation all describe the signed installer.
+      - name: Set up code signing
+        env:
+          DLIB_VERSION: 1.0.151
+          DLIB_SHA256: 35375a4bc4e1102da729fc3d8d9925f774c3baae6b8b7ff6398d948ca9ab0d8a
+          SIGNING_ENDPOINT: https://wus2.codesigning.azure.net/
+          SIGNING_ACCOUNT: flowcat-artifact-signing
+          SIGNING_PROFILE: vandal-public
+        run: |
+          dir="$(cygpath -u "$RUNNER_TEMP")/signing"
+          mkdir -p "$dir"
+          curl -fsSL -o "$dir/client.nupkg" \
+            "https://api.nuget.org/v3-flatcontainer/microsoft.artifactsigning.client/$DLIB_VERSION/microsoft.artifactsigning.client.$DLIB_VERSION.nupkg"
+          echo "$DLIB_SHA256 *$dir/client.nupkg" | sha256sum -c -
+          unzip -q "$dir/client.nupkg" -d "$dir/client"
+          signtool="$(ls -d "/c/Program Files (x86)/Windows Kits/10/bin/"10.*/x64/signtool.exe | sort -V | tail -1)"
+          echo "signtool: $signtool"
+          echo "SIGNTOOL=$(cygpath -w "$signtool")" >> "$GITHUB_ENV"
+          echo "TAURI_RELEASE_CONFIG=$(cygpath -w "$dir/tauri.release.json")" >> "$GITHUB_ENV"
+          node -e '
+            const fs = require("fs");
+            const [signtool, dlib, metadata, config] = process.argv.slice(1);
+            fs.writeFileSync(metadata, JSON.stringify({
+              Endpoint: process.env.SIGNING_ENDPOINT,
+              CodeSigningAccountName: process.env.SIGNING_ACCOUNT,
+              CertificateProfileName: process.env.SIGNING_PROFILE,
+            }));
+            fs.writeFileSync(config, JSON.stringify({
+              build: { beforeBuildCommand: "" },
+              bundle: { windows: { signCommand: { cmd: signtool, args: [
+                "sign", "/v", "/fd", "SHA256",
+                "/tr", "http://timestamp.acs.microsoft.com", "/td", "SHA256",
+                "/dlib", dlib, "/dmdf", metadata, "%1",
+              ] } } },
+            }, null, 2));
+            console.log(fs.readFileSync(config, "utf8"));
+          ' "$(cygpath -w "$signtool")" \
+            "$(cygpath -w "$dir/client/bin/x64/Azure.CodeSigning.Dlib.dll")" \
+            "$(cygpath -w "$dir/metadata.json")" \
+            "$(cygpath -w "$dir/tauri.release.json")"
+
       # Signs the installer for the updater (a .sig beside it). Only this step gets
-      # the key, and it reuses the dist/ built above instead of running Vite again,
-      # so no npm script or bundler ever has the key in its environment
-      # (CVE-2023-46115 was a key leaking into a Vite bundle).
+      # the key, and it reuses the dist/ built above instead of running Vite again
+      # (the generated config empties beforeBuildCommand), so no npm script or
+      # bundler ever has the key in its environment (CVE-2023-46115 was a key
+      # leaking into a Vite bundle).
       - name: Build the installer
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-        run: npx tauri build --config '{"build":{"beforeBuildCommand":""}}'
+        run: npx tauri build --config "$TAURI_RELEASE_CONFIG"
+
+      # Fails the release if the app or the installer isn't signed by our
+      # certificate with a timestamp (which keeps the signature valid after the
+      # certificate expires). PowerShell, so Git Bash doesn't turn /pa into a path.
+      - name: Check the Windows signatures
+        shell: pwsh
+        run: |
+          $files = @("src-tauri/target/release/vandal.exe") + (Get-ChildItem src-tauri/target/release/bundle/nsis/*-setup.exe).FullName
+          foreach ($f in $files) {
+            $out = & $env:SIGNTOOL verify /pa /v $f | Out-String
+            Write-Output $out
+            if ($LASTEXITCODE -ne 0) { throw "Not validly signed: $f" }
+            if ($out -notmatch 'Issued to: Richard Podsada') { throw "Signed by someone else: $f" }
+            if ($out -notmatch 'The signature is timestamped') { throw "No timestamp: $f" }
+          }
 
       - name: Collect the installer
         id: installer

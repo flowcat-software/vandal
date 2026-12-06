@@ -6,6 +6,13 @@ All notable changes to Vandal are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **Vandal is now code-signed.** The installer and the app carry a verified publisher,
+  **Richard Podsada**, instead of "Unknown publisher". Windows SmartScreen may still warn for the
+  first few signed releases while the new signature builds trust with Microsoft; that warning goes
+  away on its own, and later releases are trusted from day one.
+
 ## [0.3.0-beta.20] - 2026-11-12
 
 ### Changed
