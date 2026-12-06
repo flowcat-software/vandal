@@ -11,6 +11,12 @@ All notable changes to Vandal are listed here. The format follows
 - **Open-source licenses** in **Settings › About**: the licenses of the open-source packages
   Vandal is built with, on a page installed with the app, so it opens offline.
 
+### Changed
+
+- **Updates now come from the Stable channel.** Every earlier release was a beta, so updates came
+  from the Beta channel. From this release, Vandal offers final releases only. To keep testing
+  prereleases, set **Settings › Updates › Update channel** back to **Beta**.
+
 ## [1.0.0-beta.1] - 2026-12-06
 
 ### Changed

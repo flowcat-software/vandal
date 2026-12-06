@@ -21,7 +21,7 @@ use crate::shortcuts::Shortcuts;
 use crate::state::AppState;
 use crate::styles::Styles;
 
-pub const CURRENT_VERSION: u32 = 4;
+pub const CURRENT_VERSION: u32 = 5;
 const STORE_FILE: &str = "settings.json";
 const STORE_KEY: &str = "settings";
 
@@ -580,6 +580,11 @@ pub fn modify(
 ///
 /// Add one step per version bump, e.g. `if version < 2 { rename a field }`.
 pub fn migrate(stored: Option<Value>) -> (Settings, bool) {
+    migrate_for_build(stored, env!("CARGO_PKG_VERSION"))
+}
+
+/// [`migrate`], as the build with version `build` does it.
+fn migrate_for_build(stored: Option<Value>, build: &str) -> (Settings, bool) {
     let Some(value) = stored.filter(Value::is_object) else {
         return (Settings::default(), true);
     };
@@ -607,6 +612,15 @@ pub fn migrate(stored: Option<Value>) -> (Settings, bool) {
                     .tools
                     .entry("callout".to_string())
                     .or_insert_with(crate::styles::ToolStyles::callout_default);
+            }
+            // v4 → v5: before 1.0 every release was a beta, so every install
+            // has the Beta channel saved, as its default rather than a choice.
+            // The first final release (PLAN 4D) moves them to Stable, its own
+            // default, and keeps them there unless they pick Beta again. Only a
+            // final build does it, and a prerelease still stamps v5, so no beta
+            // may ship between this step and 1.0.0: its users would keep Beta.
+            if version < 5 && UpdateChannel::for_version(build) == UpdateChannel::Stable {
+                settings.updates.channel = UpdateChannel::Stable;
             }
             // Hand edits can leave picker specs the pages can't draw.
             let styles = settings.styles.clone().normalized();
@@ -760,7 +774,7 @@ mod tests {
     #[test]
     fn partial_file_fills_defaults() {
         let (s, changed) = migrate(Some(json!({
-            "version": 4,
+            "version": 5,
             "afterCapture": { "autoSave": true },
         })));
         assert!(!changed);
@@ -815,8 +829,8 @@ mod tests {
         assert!(!s.after_capture.open_editor);
         assert!(s.after_capture.auto_save, "other fields kept");
 
-        let v4 = json!({ "version": 4, "afterCapture": { "openEditor": true } });
-        let (s, changed) = migrate(Some(v4));
+        let v5 = json!({ "version": 5, "afterCapture": { "openEditor": true } });
+        let (s, changed) = migrate(Some(v5));
         assert!(!changed);
         assert!(s.after_capture.open_editor, "a later choice is kept");
     }
@@ -917,7 +931,7 @@ mod tests {
     #[test]
     fn default_shape_matches_plan() {
         let v = serde_json::to_value(Settings::default()).unwrap();
-        assert_eq!(v["version"], 4);
+        assert_eq!(v["version"], 5);
         let region = if cfg!(debug_assertions) {
             "Ctrl+Win+F12"
         } else {
@@ -971,6 +985,24 @@ mod tests {
         let (s, _) = migrate(Some(stored));
         assert!(s.updates.check_automatically);
         assert_eq!(s.updates.channel, UpdateChannel::Stable);
+    }
+
+    #[test]
+    fn the_first_final_release_moves_betas_to_stable() {
+        let beta =
+            json!({ "version": 4, "updates": { "channel": "beta", "checkAutomatically": false } });
+        let (s, changed) = migrate_for_build(Some(beta.clone()), "1.0.0");
+        assert!(changed);
+        assert_eq!(s.updates.channel, UpdateChannel::Stable);
+        assert!(!s.updates.check_automatically, "other fields kept");
+        // A prerelease build leaves it.
+        let (s, _) = migrate_for_build(Some(beta), "1.0.0-beta.2");
+        assert_eq!(s.updates.channel, UpdateChannel::Beta);
+        // Picking Beta again after 1.0 is a choice, and it stays.
+        let chosen = json!({ "version": 5, "updates": { "channel": "beta" } });
+        let (s, changed) = migrate_for_build(Some(chosen), "1.1.0");
+        assert!(!changed);
+        assert_eq!(s.updates.channel, UpdateChannel::Beta);
     }
 
     #[test]
