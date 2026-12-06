@@ -6,6 +6,8 @@ All notable changes to Vandal are listed here. The format follows
 
 ## [Unreleased]
 
+## [1.0.0-beta.1] - 2026-12-06
+
 ### Changed
 
 - **Vandal is now code-signed.** The installer and the app carry a verified publisher,
@@ -570,7 +572,8 @@ The first build for beta testers.
 - Copy to clipboard, auto-save with a file-name pattern, and capture notifications.
 - Searchable Settings window where changes apply immediately.
 
-[Unreleased]: https://github.com/flowcat-software/vandal/compare/v0.3.0-beta.20...HEAD
+[Unreleased]: https://github.com/flowcat-software/vandal/compare/v1.0.0-beta.1...HEAD
+[1.0.0-beta.1]: https://github.com/flowcat-software/vandal/compare/v0.3.0-beta.20...v1.0.0-beta.1
 [0.3.0-beta.20]: https://github.com/flowcat-software/vandal/compare/v0.3.0-beta.19...v0.3.0-beta.20
 [0.3.0-beta.19]: https://github.com/flowcat-software/vandal/compare/v0.3.0-beta.18...v0.3.0-beta.19
 [0.3.0-beta.18]: https://github.com/flowcat-software/vandal/compare/v0.3.0-beta.17...v0.3.0-beta.18
