@@ -1,11 +1,11 @@
 {
-  "version": "1.0.0-beta.1",
-  "notes": "### Changed\n\n- **Vandal is now code-signed.** The installer and the app carry a verified publisher,\n  **Richard Podsada**, instead of \"Unknown publisher\". Windows SmartScreen may still warn for the\n  first few signed releases while the new signature builds trust with Microsoft; that warning goes\n  away on its own, and later releases are trusted from day one.\n",
-  "pub_date": "2026-12-06T21:33:13Z",
+  "version": "1.0.0",
+  "notes": "### Added\n\n- **Open-source licenses** in **Settings › About**: the licenses of the open-source packages\n  Vandal is built with, on a page installed with the app, so it opens offline.\n\n### Changed\n\n- **Vandal 1.0: out of beta.** Thanks to everyone who tested the betas and reported what they found.\n- **Updates now come from the Stable channel.** Every earlier release was a beta, so updates came\n  from the Beta channel. From this release, Vandal offers final releases only. To keep testing\n  prereleases, set **Settings › Updates › Update channel** back to **Beta**.\n",
+  "pub_date": "2026-12-06T23:28:56Z",
   "platforms": {
     "windows-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUYkpmeDFMdFh6ZmhFS1FRQ1A3MVViUkhXMlJuSzBnUytMclVQdG5qL1Q2aXZoalhWVktQMWhRd1o2QlRwU1QxdnM4aEtkckFib0FKdEpqb2FQMEpiSHNudUZLUzVQUFFNPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2NTg3NTQ0CWZpbGU6VmFuZGFsXzEuMC4wLWJldGEuMV94NjQtc2V0dXAuZXhlCXZlcnNpb246MS4wLjAtYmV0YS4xCkVmdHdhbkJmT0dEQ3F5YUZzamtHQTFZMXZPSUN1aWZqa2RmRVMvSUpLZ0NiT29qbmgzWWVBNVN2QUNqdW5nZ2pnYlNtL0plMkRGNkY3QzlhelU2Q0FBPT0K",
-      "url": "https://github.com/flowcat-software/vandal/releases/download/v1.0.0-beta.1/Vandal_1.0.0-beta.1_x64-setup.exe"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUYkpmeDFMdFh6ZmpvVCtRV2dnVUhKa25sdmFQazZKM2tqMU1PT24zZFZZZ0tOaERPeG0rcGZoMnBRN1NWS252VUh1dDZQRFVQMjJ4b1Z3eWd5Rk9MRGdqVEVUTHNCNndvPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2NTk4MzQxCWZpbGU6VmFuZGFsXzEuMC4wX3g2NC1zZXR1cC5leGUJdmVyc2lvbjoxLjAuMApDMFRycWphUW55TTUzYmM3QmVGbjgvTnEwTlhxU3ZCRnJ5M2ZZM09WRW9lek9paHhHdU1SQTdTNGFybUJobzlmWkpWZFFMbXFDWExOREJFT2RQUXJDdz09Cg==",
+      "url": "https://github.com/flowcat-software/vandal/releases/download/v1.0.0/Vandal_1.0.0_x64-setup.exe"
     }
   }
 }
