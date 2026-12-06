@@ -110,6 +110,10 @@ jobs:
           SIGNING_ACCOUNT: flowcat-artifact-signing
           SIGNING_PROFILE: vandal-public
         run: |
+          # The dlib signs with this same Azure CLI token: fail now, not after the build.
+          az account get-access-token --resource https://codesigning.azure.net \
+            --query expiresOn -o tsv > /dev/null
+          echo "Azure CLI has a code-signing token."
           dir="$(cygpath -u "$RUNNER_TEMP")/signing"
           mkdir -p "$dir"
           curl -fsSL -o "$dir/client.nupkg" \
@@ -123,10 +127,24 @@ jobs:
           node -e '
             const fs = require("fs");
             const [signtool, dlib, metadata, config] = process.argv.slice(1);
+            // Only the Azure CLI login from azure/login. Otherwise the dlib tries
+            // every credential type in turn, ending with an interactive browser
+            // sign-in that waits forever on a runner (the first test run hung).
             fs.writeFileSync(metadata, JSON.stringify({
               Endpoint: process.env.SIGNING_ENDPOINT,
               CodeSigningAccountName: process.env.SIGNING_ACCOUNT,
               CertificateProfileName: process.env.SIGNING_PROFILE,
+              ExcludeCredentials: [
+                "EnvironmentCredential",
+                "WorkloadIdentityCredential",
+                "ManagedIdentityCredential",
+                "SharedTokenCacheCredential",
+                "VisualStudioCredential",
+                "VisualStudioCodeCredential",
+                "AzurePowerShellCredential",
+                "AzureDeveloperCliCredential",
+                "InteractiveBrowserCredential",
+              ],
             }));
             fs.writeFileSync(config, JSON.stringify({
               build: { beforeBuildCommand: "" },
@@ -147,7 +165,10 @@ jobs:
       # (the generated config empties beforeBuildCommand), so no npm script or
       # bundler ever has the key in its environment (CVE-2023-46115 was a key
       # leaking into a Vite bundle).
+      # Compiling takes ~11 minutes cold and signing seconds, so a stuck signing
+      # call fails here instead of using up the whole job.
       - name: Build the installer
+        timeout-minutes: 25
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
