@@ -6,6 +6,8 @@ All notable changes to Vandal are listed here. The format follows
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-06
+
 ### Added
 
 - **Open-source licenses** in **Settings › About**: the licenses of the open-source packages
@@ -584,7 +586,8 @@ The first build for beta testers.
 - Copy to clipboard, auto-save with a file-name pattern, and capture notifications.
 - Searchable Settings window where changes apply immediately.
 
-[Unreleased]: https://github.com/flowcat-software/vandal/compare/v1.0.0-beta.1...HEAD
+[Unreleased]: https://github.com/flowcat-software/vandal/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/flowcat-software/vandal/compare/v1.0.0-beta.1...v1.0.0
 [1.0.0-beta.1]: https://github.com/flowcat-software/vandal/compare/v0.3.0-beta.20...v1.0.0-beta.1
 [0.3.0-beta.20]: https://github.com/flowcat-software/vandal/compare/v0.3.0-beta.19...v0.3.0-beta.20
 [0.3.0-beta.19]: https://github.com/flowcat-software/vandal/compare/v0.3.0-beta.18...v0.3.0-beta.19
