@@ -13,6 +13,7 @@ All notable changes to Vandal are listed here. The format follows
 
 ### Changed
 
+- **Vandal 1.0: out of beta.** Thanks to everyone who tested the betas and reported what they found.
 - **Updates now come from the Stable channel.** Every earlier release was a beta, so updates came
   from the Beta channel. From this release, Vandal offers final releases only. To keep testing
   prereleases, set **Settings › Updates › Update channel** back to **Beta**.

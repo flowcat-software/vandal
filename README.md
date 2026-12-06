@@ -10,8 +10,7 @@
 </p>
 
 <p align="center">
-  <!-- TODO(Phase 4): release and build badges once hosting is decided. -->
-  <strong>Beta</strong> · Windows 10 (1903+) and Windows 11 · x64
+  Windows 10 (1903+) and Windows 11 · x64
 </p>
 
 <p align="center">
@@ -41,8 +40,6 @@ as you do.
 **Installed? Press Win+F12** and drag over part of your screen to take your first screenshot.
 More in [Getting started](#getting-started), or learn Vandal in ten minutes with the
 [quick start guide](https://vandalscreenshot.com/docs/quick-start/).
-
-> **Vandal is in beta.** Please [report anything odd](#feedback-and-bug-reports).
 
 ## Why Vandal?
 
@@ -108,16 +105,15 @@ Vandal is built to save you time.
 
 ## Install
 
-<!-- TODO(Phase 4): download link once hosting is decided. -->
-
-1. Download the latest `Vandal_<version>_x64-setup.exe` (download link coming soon).
+1. Download `Vandal_<version>_x64-setup.exe` from [vandalscreenshot.com](https://vandalscreenshot.com)
+   or the [latest release](https://github.com/flowcat-software/vandal/releases/latest).
 2. Run it. Vandal installs for your user account only, so no administrator rights are needed.
-3. **Windows SmartScreen will warn you** ("Windows protected your PC"). Beta builds
-   aren't code-signed yet, so Windows doesn't recognize them. Click **More info**, then
-   **Run anyway**:
+3. **Windows SmartScreen may warn you** ("Windows protected your PC"). Vandal is code-signed,
+   and its publisher is **Richard Podsada**. SmartScreen can still warn about a signature it
+   hasn't seen often yet. If it does, click **More info**, check that the publisher is
+   Richard Podsada, then click **Run anyway**:
 
    <img src="docs/images/smartscreen-more-info.png" width="380" alt="The Windows protected your PC dialog, with the More info link highlighted">
-   <img src="docs/images/smartscreen-run-anyway.png" width="380" alt="The same dialog after More info, with the Run anyway button highlighted">
 
 4. Vandal starts in the tray (bottom-right, next to the clock; it may be under the **^**
    overflow arrow). You can drag its icon onto the taskbar to keep it visible. The first
@@ -514,8 +510,9 @@ nothing installs while you're capturing.
 - **Check now** in Settings › Updates checks right away.
 - **Check for updates automatically** can be turned off. Vandal then never checks unless you
   press Check now.
-- **Update channel:** Beta gets test versions before each release (the default if you
-  installed a beta). Stable gets final releases only.
+- **Update channel:** Stable, the default, gets final releases only. Beta also gets the test
+  versions before each release. Before 1.0 every release was a beta, so installs from then
+  were on Beta: 1.0.0 moves them to Stable once, and you can choose Beta again.
 - You can always update by hand: run a newer installer over the old version.
 
 Versions before 0.3.0-beta.7 can't update themselves: install beta.7 or later by hand once.
@@ -526,7 +523,8 @@ never touched.
 
 ## Verify your download
 
-Optional, but worth it while the installer isn't code-signed. Either check works:
+The installer and the app are code-signed: right-click the installer, choose **Properties ›
+Digital Signatures**, and the signer is **Richard Podsada**. To go further, either check works:
 
 - **Compare the SHA-256 with the website's.** The download dialog on
   [vandalscreenshot.com](https://vandalscreenshot.com) shows the installer's SHA-256 under
@@ -569,7 +567,8 @@ copyright-protected content. Windows returns black pixels for those.
 visible, drag its icon onto the taskbar, or turn it on in Windows **Settings › Personalization ›
 Taskbar › Other system tray icons**.
 
-**SmartScreen blocks the installer.** Click **More info → Run anyway** (see [Install](#install)).
+**SmartScreen blocks the installer.** Click **More info**, check that the publisher is
+Richard Podsada, then click **Run anyway** (see [Install](#install)).
 
 **Something else?** [Open an issue on GitHub](https://github.com/flowcat-software/vandal/issues/new)
 (see [Feedback and bug reports](#feedback-and-bug-reports)).

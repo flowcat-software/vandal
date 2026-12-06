@@ -186,18 +186,21 @@ or `browser` (the whole webview); or `flood`, which fills the log past its cap, 
 ## Releasing
 
 `package.json` holds the version, which `tauri.conf.json` reads. `src-tauri/Cargo.toml` and
-both lockfiles must match it. Versions follow semver and stay at 0.x for now. Builds for
-testers are prereleases of the next version (`0.3.0-beta.1`, `0.3.0-beta.2`...), which sort
-before the release itself (`0.3.0`). Every release must have a new, higher number:
+both lockfiles must match it. Versions follow semver. Final releases go to everyone on the
+Stable channel (the default); prereleases of the next version (`1.1.0-beta.1`,
+`1.1.0-beta.2`...) go only to the Beta channel, and sort before the release itself (`1.1.0`).
+Every release must have a new, higher number:
 
-- **Tester build during a phase:** the next beta (`0.3.0-beta.4`).
-- **Phase done:** the final version (`0.3.0`). Each phase raises the minor version, and the
-  going-public release is `1.0.0`.
-- **Fix to a final release:** the next patch (`0.3.1`). Don't use a patch number for in-between
-  builds: `0.3.1` sorts after `0.3.0`, so it would claim the phase is done and outrank every
-  later beta. Local builds get a build number instead (see Build an installer).
-- **After 1.0:** major if something users rely on breaks (settings that can't migrate, a
-  feature removed, a Windows version dropped), minor for new features, patch for fixes only.
+- **Major** if something users rely on breaks (settings that can't migrate, a feature removed,
+  a Windows version dropped), **minor** for new features, **patch** for fixes only.
+- **Tester build before a release:** the next beta of the version it will become
+  (`1.1.0-beta.1`). Betas are optional: a small fix can go straight to its final version.
+- **Fix to a final release:** the next patch (`1.0.1`), or `1.0.1-beta.1` first if it needs
+  testing. Don't use a patch number for in-between builds of a feature release: `1.0.1` sorts
+  after `1.0.0` but is a final, so it would go to every Stable user. Local builds get a build
+  number instead (see Build an installer).
+- **Before 1.0** every release was a beta of 0.3.0, then 1.0.0, and installs had the Beta
+  channel saved; 1.0.0's settings migration (v5) moved them to Stable.
 - **Never reuse a version, or move or delete a published tag.** If a published release is
   broken, release the next number. A tag whose release is still a draft can be moved (below).
 - **Keep the dot in `beta.10`.** It then sorts as a number, after `beta.9`. Without the dot,
@@ -216,20 +219,20 @@ before the release itself (`0.3.0`). Every release must have a new, higher numbe
 3. Bump the version:
 
    ```powershell
-   npm run release:bump -- 0.3.0-beta.2
+   npm run release:bump -- 1.1.0-beta.1
    ```
 
    This sets the version in all four files. It also turns `[Unreleased]` into a dated
-   `[0.3.0-beta.2]` section and updates the compare links. It refuses a version that isn't
+   `[1.1.0-beta.1]` section and updates the compare links. It refuses a version that isn't
    higher than the current one (the updater only offers higher versions), and it refuses an
    empty `[Unreleased]`.
 
 4. Commit, tag and push. The bump prints the exact commands:
 
    ```powershell
-   git commit -am "Release v0.3.0-beta.2"
-   git tag -a v0.3.0-beta.2 -m "Vandal 0.3.0-beta.2"
-   git push origin main v0.3.0-beta.2
+   git commit -am "Release v1.1.0-beta.1"
+   git tag -a v1.1.0-beta.1 -m "Vandal 1.1.0-beta.1"
+   git push origin main v1.1.0-beta.1
    ```
 
 5. The tag starts the **Release** workflow (`.github/workflows/release.yml`). It runs the
@@ -246,7 +249,7 @@ before the release itself (`0.3.0`). Every release must have a new, higher numbe
 7. Publishing starts the **Publish updates** workflow (`.github/workflows/publish-updates.yml`).
    It checks the installer's updater signature against the public key and writes the channel
    manifests to the `update-manifests` branch: `beta.json` gets every release, `stable.json`
-   only final ones. Installed copies read them from
+   only final ones (so a beta never reaches Stable users, and a final reaches both). Installed copies read them from
    `https://raw.githubusercontent.com/flowcat-software/vandal/update-manifests/<channel>.json` (cached for
    up to 5 minutes). Check the run is green and the manifest shows the new version.
 
