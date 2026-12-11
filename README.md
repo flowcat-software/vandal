@@ -105,20 +105,17 @@ Vandal is built to save you time.
 
 ## Install
 
+Get Vandal from the [Microsoft Store](https://apps.microsoft.com/detail/xp98zq4d1txdn9), or
+install it yourself:
+
 1. Download `Vandal_<version>_x64-setup.exe` from [vandalscreenshot.com](https://vandalscreenshot.com)
    or the [latest release](https://github.com/flowcat-software/vandal/releases/latest).
 2. Run it. Vandal installs for your user account only, so no administrator rights are needed.
-3. **Windows SmartScreen may warn you** ("Windows protected your PC"). Vandal is code-signed,
-   and its publisher is **Richard Podsada**. SmartScreen can still warn about a signature it
-   hasn't seen often yet. If it does, click **More info**, check that the publisher is
-   Richard Podsada, then click **Run anyway**:
-
-   <img src="docs/images/smartscreen-more-info.png" width="380" alt="The Windows protected your PC dialog, with the More info link highlighted">
-
-4. Vandal starts in the tray (bottom-right, next to the clock; it may be under the **^**
+   It's code-signed, and its publisher is **Richard Podsada**.
+3. Vandal starts in the tray (bottom-right, next to the clock; it may be under the **^**
    overflow arrow). You can drag its icon onto the taskbar to keep it visible. The first
    time, a notification says how to take a screenshot, with **Capture now** and **Guide** buttons.
-5. **Vandal starts with Windows from now on**, so your capture shortcut always works. To
+4. **Vandal starts with Windows from now on**, so your capture shortcut always works. To
    turn that off, untick **Launch on login** in the tray menu (or in **Settings › General**).
 
 Vandal needs Microsoft Edge WebView2, which is part of Windows 11 and up-to-date Windows 10.
@@ -565,9 +562,6 @@ copyright-protected content. Windows returns black pixels for those.
 **I can't find the tray icon.** Click the **^** arrow next to the clock. To keep Vandal always
 visible, drag its icon onto the taskbar, or turn it on in Windows **Settings › Personalization ›
 Taskbar › Other system tray icons**.
-
-**SmartScreen blocks the installer.** Click **More info**, check that the publisher is
-Richard Podsada, then click **Run anyway** (see [Install](#install)).
 
 **Something else?** [Open an issue on GitHub](https://github.com/flowcat-software/vandal/issues/new)
 (see [Feedback and bug reports](#feedback-and-bug-reports)).
