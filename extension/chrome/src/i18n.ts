@@ -6,6 +6,7 @@ import type english from "../public/_locales/en/messages.json";
 // Use each language's own name so the choice stays recognizable in any locale.
 export const LANGUAGES = {
   en: "English",
+  "zh-CN": "简体中文",
 } as const;
 type Locale = keyof typeof LANGUAGES;
 export type Language = "system" | Locale;
