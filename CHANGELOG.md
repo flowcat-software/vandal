@@ -6,6 +6,13 @@ All notable changes to Vandal are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Simplified Chinese** for Vandal, the installer and the browser extension
+  ([#14](https://github.com/flowcat-software/vandal/issues/14)). Vandal follows the Windows
+  display language by default. Switch languages in **Settings › General › Appearance**.
+  The extension follows the browser language and has its own choice in **Options**.
+
 ## [1.0.0] - 2026-12-06
 
 ### Added

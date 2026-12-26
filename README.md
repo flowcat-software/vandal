@@ -21,6 +21,10 @@
   <a href="https://vandalscreenshot.com"><strong>vandalscreenshot.com</strong></a>
 </p>
 
+<p align="center">
+  English · <a href="README.zh-CN.md" lang="zh-CN">简体中文</a>
+</p>
+
 ---
 
 <p align="center">
@@ -373,11 +377,18 @@ instead of the page itself, such as web mail, get the visible area.
 Vandal's installer sets this up for Chrome, Edge, Brave and Chromium. If you install Vandal
 while the browser is open, restart the browser once.
 
+**Language** in the extension's Options follows the browser by default. You can pick another
+language there. The browser still shows the extension description and shortcut descriptions in
+its own language.
+
 ## Settings
 
 Open Settings from the tray menu, with Ctrl+, in quick edit or the editor, or with
 `vandal --settings`. Changes apply immediately, with no restart. Use the search box to find a
 setting by name.
+
+In **General › Appearance › Language**, follow the Windows display language (the default), or
+choose English or Simplified Chinese. If the language isn't supported, Vandal uses English.
 
 | Page               | What's there                                                                                                                                                                                                                                            |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
