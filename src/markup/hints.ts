@@ -14,10 +14,11 @@
 import { create } from "zustand";
 import type { Language } from "../shared/i18n";
 import en from "../shared/locales/hints.en";
+import zhCN from "../shared/locales/hints.zh-CN";
 import type { ShortcutId, ShortcutKeys } from "./shortcuts";
 import { TOOLS, type ToolId } from "./toolStore";
 
-const messages: Record<Language, typeof en> = { en };
+const messages: Record<Language, typeof en> = { en, "zh-CN": zhCN };
 
 /** Hints for controls, by the id in their `data-hint` attribute. */
 export type ControlHint = keyof typeof en.control;

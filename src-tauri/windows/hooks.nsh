@@ -101,7 +101,11 @@ FunctionEnd
   !endif
   DeleteRegKey SHCTX "${VANDAL_OLD_KEY}"
   DeleteRegKey /ifempty SHCTX "Software\Richard Podsada"
-  WriteRegStr SHCTX "Software\Classes\${CAPTURE_PROGID}" "" "Image"
+  ${If} $LANGUAGE == ${LANG_SIMPCHINESE}
+    WriteRegStr SHCTX "Software\Classes\${CAPTURE_PROGID}" "" "图像"
+  ${Else}
+    WriteRegStr SHCTX "Software\Classes\${CAPTURE_PROGID}" "" "Image"
+  ${EndIf}
   WriteRegStr SHCTX "Software\Classes\${CAPTURE_PROGID}\DefaultIcon" "" "$INSTDIR\${MAINBINARYNAME}.exe,0"
   WriteRegStr SHCTX "Software\Classes\${CAPTURE_PROGID}\shell\open" "FriendlyAppName" "${PRODUCTNAME}"
   WriteRegStr SHCTX "Software\Classes\${CAPTURE_PROGID}\shell\open\command" "" '"$INSTDIR\${MAINBINARYNAME}.exe" --edit "%1"'

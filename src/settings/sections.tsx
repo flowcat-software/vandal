@@ -21,7 +21,10 @@ import {
 import { searchIndex, type Section } from "./schema";
 
 /** Autonyms stay recognizable even if the current language isn't. */
-const LANGUAGES = [{ value: "en", label: "settings.language.en" }] as const;
+const LANGUAGES = [
+  { value: "en", label: "settings.language.en" },
+  { value: "zh-CN", label: "settings.language.zhCN" },
+] as const;
 
 /** Only used while searching. A language switch keeps the same results and focus. */
 export function createSearchIndex() {

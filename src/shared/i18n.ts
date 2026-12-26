@@ -3,6 +3,7 @@
 import { create } from "zustand";
 import type { Language as Preference } from "./ipc";
 import en from "./locales/en";
+import zhCN from "./locales/zh-CN";
 
 export type Language = Exclude<Preference, "system">;
 
@@ -43,6 +44,7 @@ export function createTranslations<K extends string>(
   const tEnglish = bind(catalogs.en);
   const translations: Record<Language, typeof tEnglish> = {
     en: tEnglish,
+    "zh-CN": bind(catalogs["zh-CN"]),
   };
   const translator = (lang: Language) => translations[lang] ?? tEnglish;
   // Read the current language at call time for asynchronous actions and errors.
@@ -55,6 +57,7 @@ export function createTranslations<K extends string>(
 
 export const { t, tEnglish, useTranslation, translator } = createTranslations({
   en,
+  "zh-CN": zhCN,
 });
 export type Translate = typeof t;
 export type MessageKey = keyof typeof en;

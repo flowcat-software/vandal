@@ -5,7 +5,7 @@
   /* Follow Windows unless the setting says otherwise (data-theme, see
      src/shared/appearance.ts). Every color token is light-dark(light, dark). */
   color-scheme: light dark;
-  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  font-family: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", system-ui, sans-serif;
   font-size: 14px;
   line-height: 20px;
 

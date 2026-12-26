@@ -694,7 +694,7 @@ export type IconAction =
 /**  An empty editor window. */
 "editor";
 
-export type Language = "system" | "en";
+export type Language = "system" | "en" | "zh-CN";
 
 /**  Why an editor's document is about to go, for the "save first?" question. */
 export type LeaveReason = "close" | 

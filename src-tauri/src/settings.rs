@@ -784,6 +784,7 @@ mod tests {
         for (value, expected) in [
             (json!("system"), Language::System),
             (json!("en"), Language::English),
+            (json!("zh-CN"), Language::SimplifiedChinese),
             (json!("fr"), Language::English),
             (json!(null), Language::English),
             (json!(123), Language::English),

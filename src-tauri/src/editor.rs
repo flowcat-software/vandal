@@ -1688,8 +1688,7 @@ mod tests {
     #[test]
     fn save_prompts_resolve_their_own_labels_and_cancel_on_unknown_answers() {
         use MessageDialogResult::*;
-        {
-            let locale = i18n::Locale::English;
+        for locale in [i18n::Locale::English, i18n::Locale::SimplifiedChinese] {
             let save = locale.text("action.save");
             let cancel = locale.text("action.cancel");
             for key in ["action.dontSave", "action.alwaysSave"] {
