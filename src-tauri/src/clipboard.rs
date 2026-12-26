@@ -18,6 +18,7 @@ use windows::Win32::System::Memory::{GlobalAlloc, GlobalLock, GlobalUnlock, GMEM
 
 use crate::compose::RgbaImage;
 use crate::encode::flatten_on_white;
+use crate::i18n::tr;
 use crate::output;
 
 /// `CF_BITMAP`: a GDI bitmap.
@@ -35,7 +36,7 @@ pub fn set_image(image: &RgbaImage) -> Result<(), String> {
 
     let _open = Open::new()?;
     unsafe {
-        EmptyClipboard().map_err(|e| format!("Couldn't empty the clipboard: {e}"))?;
+        EmptyClipboard().map_err(|e| tr!("clipboard.emptyFailed", error = e))?;
         // PNG first: some apps take the first image format they find.
         put(RegisterClipboardFormatW(w!("PNG")), &png)?;
         put(CF_DIB, &dib)
@@ -63,9 +64,9 @@ impl Open {
             }
             std::thread::sleep(OPEN_RETRY);
         }
-        Err(format!(
-            "The clipboard is busy: {}",
-            last.map_or_else(String::new, |e| e.to_string())
+        Err(tr!(
+            "clipboard.busy",
+            error = last.map_or_else(String::new, |e| e.to_string())
         ))
     }
 }
@@ -79,17 +80,17 @@ impl Drop for Open {
 /// Hand `bytes` to the clipboard as `format`; it owns the memory afterwards.
 unsafe fn put(format: u32, bytes: &[u8]) -> Result<(), String> {
     let memory: HGLOBAL = GlobalAlloc(GMEM_MOVEABLE, bytes.len())
-        .map_err(|e| format!("Out of memory for the clipboard: {e}"))?;
+        .map_err(|e| tr!("clipboard.memoryError", error = e))?;
     let target = GlobalLock(memory);
     if target.is_null() {
         let _ = GlobalFree(Some(memory));
-        return Err("Couldn't fill the clipboard.".into());
+        return Err(tr!("clipboard.fillFailed").into());
     }
     std::ptr::copy_nonoverlapping(bytes.as_ptr(), target.cast::<u8>(), bytes.len());
     let _ = GlobalUnlock(memory);
     if let Err(e) = SetClipboardData(format, Some(HANDLE(memory.0))) {
         let _ = GlobalFree(Some(memory));
-        return Err(format!("Couldn't copy to the clipboard: {e}"));
+        return Err(tr!("clipboard.copyFailed", error = e));
     }
     Ok(())
 }

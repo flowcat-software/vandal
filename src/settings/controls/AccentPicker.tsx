@@ -4,6 +4,7 @@ import { boxOf, useMenuPlacement } from "../../markup/menuPlacement";
 import { usePopover } from "../../markup/usePopover";
 import markup from "../../markup/options.module.css";
 import { commands, events, type WindowsAccent } from "../../shared/ipc";
+import { useTranslation } from "../i18n";
 import type { AccentItem } from "../schema";
 import { useSetting } from "../store";
 import type { ControlProps } from "./index";
@@ -11,21 +12,22 @@ import styles from "./controls.module.css";
 
 /** Windows 11's accent palette, a few of each hue family. */
 const PRESETS = [
-  { color: "#1f6fe5", name: "Blue" },
-  { color: "#8764b8", name: "Purple" },
-  { color: "#c239b3", name: "Pink" },
-  { color: "#d13438", name: "Red" },
-  { color: "#ca5010", name: "Orange" },
-  { color: "#107c10", name: "Green" },
-  { color: "#038387", name: "Teal" },
-  { color: "#69797e", name: "Graphite" },
-];
+  { color: "#1f6fe5", name: "settings.accent.blue" },
+  { color: "#8764b8", name: "settings.accent.purple" },
+  { color: "#c239b3", name: "settings.accent.pink" },
+  { color: "#d13438", name: "settings.accent.red" },
+  { color: "#ca5010", name: "settings.accent.orange" },
+  { color: "#107c10", name: "settings.accent.green" },
+  { color: "#038387", name: "settings.accent.teal" },
+  { color: "#69797e", name: "settings.accent.graphite" },
+] as const;
 
 /**
  * The accent color (PLAN 3A.2): the Windows accent (default), a preset, or
  * any color from the picker.
  */
 export function AccentPicker({ item, id, disabled }: ControlProps<AccentItem>) {
+  const t = useTranslation();
   const [accent, setAccent] = useSetting(item.path);
   const [windows, setWindows] = useState<WindowsAccent | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
@@ -42,9 +44,11 @@ export function AccentPicker({ item, id, disabled }: ControlProps<AccentItem>) {
   const caption =
     accent === "windows"
       ? windows
-        ? "Windows accent color"
-        : "Windows accent color (not available: using blue)"
-      : (preset?.name ?? `Custom ${accent}`);
+        ? t("settings.accent.windows")
+        : t("settings.accent.unavailable")
+      : preset
+        ? t(preset.name)
+        : t("settings.accent.custom", { color: accent });
 
   return (
     <div className={styles.controlGroup}>
@@ -55,8 +59,8 @@ export function AccentPicker({ item, id, disabled }: ControlProps<AccentItem>) {
           aria-checked={accent === "windows"}
           className={`${styles.paletteSwatch} ${styles.accentWindows}`}
           style={{ background: windows?.light ?? "#1f6fe5" }}
-          title="Windows accent color"
-          aria-label="Windows accent color"
+          title={t("settings.accent.windows")}
+          aria-label={t("settings.accent.windows")}
           disabled={disabled}
           onClick={() => setAccent("windows")}
         >
@@ -73,8 +77,8 @@ export function AccentPicker({ item, id, disabled }: ControlProps<AccentItem>) {
             aria-checked={accent === p.color}
             className={styles.paletteSwatch}
             style={{ background: p.color }}
-            title={p.name}
-            aria-label={p.name}
+            title={t(p.name)}
+            aria-label={t(p.name)}
             disabled={disabled}
             onClick={() => setAccent(p.color)}
           />
@@ -87,8 +91,8 @@ export function AccentPicker({ item, id, disabled }: ControlProps<AccentItem>) {
           className={markup.customSwatch}
           data-custom={custom ? "" : undefined}
           style={custom ? ({ "--custom": custom } as React.CSSProperties) : undefined}
-          title="Custom color"
-          aria-label="Custom color"
+          title={t("settings.accent.customColor")}
+          aria-label={t("settings.accent.customColor")}
           disabled={disabled}
           onClick={() => setEditing(custom ?? windows?.light ?? "#1f6fe5")}
         />
@@ -120,6 +124,7 @@ function AccentPopover({
   onDraft: (color: string) => void;
   onDone: (keep: boolean) => void;
 }) {
+  const t = useTranslation();
   const ref = useRef<HTMLDivElement>(null);
   useMenuPlacement(true, ref, anchor);
   // Enter or a click elsewhere keeps; Esc cancels.
@@ -129,16 +134,16 @@ function AccentPopover({
       ref={ref}
       className={`${markup.menu} ${markup.colorMenu}`}
       role="dialog"
-      aria-label="Custom accent color"
+      aria-label={t("settings.accent.dialog")}
     >
       <ColorPicker value={color} onChange={onDraft} />
       <div className={markup.colorActions}>
         <span className={markup.spacer} />
         <button type="button" className={markup.ghostButton} onClick={() => onDone(false)}>
-          Cancel
+          {t("common.cancel")}
         </button>
         <button type="button" className={markup.accentButton} onClick={() => onDone(true)}>
-          Done
+          {t("common.done")}
         </button>
       </div>
     </div>

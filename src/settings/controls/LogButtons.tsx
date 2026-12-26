@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { fileSize } from "../../shared/fileSize";
 import { commands } from "../../shared/ipc";
+import { useTranslation } from "../i18n";
 import type { LogsItem } from "../schema";
 import { Alert } from "./Alert";
 import { ConfirmDialog } from "./ConfirmDialog";
@@ -16,9 +17,10 @@ const SHOWN_MS = 3000;
  * Cleared, a success alert says so and fades; a failure stays, as an error.
  */
 export function LogButtons({ id, disabled }: ControlProps<LogsItem>) {
+  const t = useTranslation();
   const [bytes, setBytes] = useState<number | null>(null);
   const [asking, setAsking] = useState(false);
-  const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
+  const [message, setMessage] = useState<{ error: string | null } | null>(null);
 
   const measure = () => void commands.logsSize().then(setBytes);
   useEffect(measure, []);
@@ -27,14 +29,8 @@ export function LogButtons({ id, disabled }: ControlProps<LogsItem>) {
     setAsking(false);
     commands
       .clearLogs()
-      .then((r) =>
-        setMessage(
-          r.status === "ok"
-            ? { text: "Logs and crash reports cleared.", error: false }
-            : { text: r.error, error: true },
-        ),
-      )
-      .catch((e: unknown) => setMessage({ text: String(e), error: true }))
+      .then((r) => setMessage({ error: r.status === "error" ? r.error : null }))
+      .catch((e: unknown) => setMessage({ error: String(e) }))
       .finally(measure);
   };
 
@@ -47,7 +43,7 @@ export function LogButtons({ id, disabled }: ControlProps<LogsItem>) {
           disabled={disabled}
           onClick={() => void commands.openLogsFolder()}
         >
-          Open logs folder
+          {t("settings.logs.open")}
         </button>
         <button
           type="button"
@@ -58,26 +54,28 @@ export function LogButtons({ id, disabled }: ControlProps<LogsItem>) {
             setAsking(true);
           }}
         >
-          Clear logs
+          {t("settings.logs.clear")}
         </button>
       </div>
-      {bytes !== null && <p className={styles.aboutMeta}>The folder holds {fileSize(bytes)}.</p>}
+      {bytes !== null && (
+        <p className={styles.aboutMeta}>{t("settings.logs.size", { size: fileSize(bytes) })}</p>
+      )}
       {message &&
-        (message.error ? (
-          <Alert tone="error">{message.text}</Alert>
+        (message.error !== null ? (
+          <Alert tone="error">{message.error}</Alert>
         ) : (
           <Alert tone="success" fadeAfter={SHOWN_MS} onGone={() => setMessage(null)}>
-            {message.text}
+            {t("settings.logs.done")}
           </Alert>
         ))}
       {asking && (
         <ConfirmDialog
-          title="Clear logs?"
-          confirm="Clear"
+          title={t("settings.logs.confirmTitle")}
+          confirm={t("settings.clear")}
           onConfirm={clear}
           onCancel={() => setAsking(false)}
         >
-          The logs and crash reports are deleted, and this session's log starts again.
+          {t("settings.logs.confirmText")}
         </ConfirmDialog>
       )}
     </div>

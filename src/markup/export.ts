@@ -3,6 +3,7 @@
 // multiplies the highlights into the base image, then composites the rest over
 // it, the same way the surface shows them.
 
+import { t } from "../shared/i18n";
 import Konva from "konva";
 import type { Annotation, Doc } from "./model/types";
 
@@ -37,7 +38,7 @@ export function layerOf(a: Annotation): LayerName {
 export function renderLayer(doc: Doc, name: LayerName): Uint8ClampedArray<ArrayBuffer> | null {
   if (!doc.annotations.some((a) => layerOf(a) === name)) return null;
   const source = groups[name];
-  if (!source) throw new Error("The annotations aren't ready to export yet.");
+  if (!source) throw new Error(t("editor.notReady"));
   const { crop } = doc;
   const stage = new Konva.Stage({
     container: document.createElement("div"),
@@ -53,7 +54,7 @@ export function renderLayer(doc: Doc, name: LayerName): Uint8ClampedArray<ArrayB
     layer.add(clone);
     const canvas = stage.toCanvas({ pixelRatio: 1 });
     const ctx = canvas.getContext("2d");
-    if (!ctx) throw new Error("No 2D canvas context.");
+    if (!ctx) throw new Error(t("editor.canvas"));
     return ctx.getImageData(0, 0, crop.width, crop.height).data;
   } finally {
     stage.destroy();

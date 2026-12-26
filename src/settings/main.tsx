@@ -7,7 +7,7 @@ import { startLog } from "../shared/log";
 import { SettingsApp } from "./SettingsApp";
 
 blockBrowserUi();
-startAppearanceSync();
+startAppearanceSync("settings");
 // Its errors in the log (PLAN 3V.8).
 startLog("settings");
 

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "../i18n";
 import type { TextItem } from "../schema";
 import { useSetting } from "../store";
 import type { ControlProps } from "./index";
@@ -7,6 +8,7 @@ import styles from "./controls.module.css";
 
 /** Edits locally; commits on blur or Enter, reverts on Escape. */
 export function TextInput({ item, id, disabled }: ControlProps<TextItem>) {
+  const t = useTranslation();
   const [value, setValue] = useSetting(item.path);
   const [draft, setDraft] = useDraft(value);
   const [preview, setPreview] = useState<string | null>(null);
@@ -14,12 +16,12 @@ export function TextInput({ item, id, disabled }: ControlProps<TextItem>) {
   useEffect(() => {
     if (!item.preview) return;
     let stale = false;
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       void item.preview!(draft).then((p) => !stale && setPreview(p));
     }, 120);
     return () => {
       stale = true;
-      clearTimeout(t);
+      clearTimeout(timer);
     };
   }, [draft, item.preview]);
 
@@ -39,13 +41,14 @@ export function TextInput({ item, id, disabled }: ControlProps<TextItem>) {
         onChange={(e) => setDraft(e.target.value)}
         onBlur={commit}
         onKeyDown={(e) => {
+          if (e.nativeEvent.isComposing) return;
           if (e.key === "Enter") commit();
           if (e.key === "Escape") setDraft(value);
         }}
       />
       {preview && (
         <p className={styles.preview}>
-          Example: <span className={styles.previewValue}>{preview}</span>
+          {t("settings.text.example")} <span className={styles.previewValue}>{preview}</span>
         </p>
       )}
       {item.help && <p className={styles.help}>{item.help}</p>}

@@ -1,6 +1,7 @@
 import logo from "../../../assets/vandal-icon-tray.png";
 import pkg from "../../../package.json";
 import { commands } from "../../shared/ipc";
+import { useTranslation, type Translate } from "../i18n";
 import type { AboutItem } from "../schema";
 import type { ControlProps } from "./index";
 import styles from "./controls.module.css";
@@ -9,28 +10,29 @@ import styles from "./controls.module.css";
  * The version, with the build number and commit for `npm run build:local` builds:
  * "0.3.0-beta.3+5 (2cf53f9, modified)". Release builds show package.json's.
  */
-function versionLabel(): string {
+function versionLabel(t: Translate): string {
   const { VITE_BUILD_VERSION, VITE_BUILD_COMMIT, VITE_BUILD_MODIFIED } = import.meta.env;
   const version = VITE_BUILD_VERSION || pkg.version;
-  const details = [VITE_BUILD_COMMIT, VITE_BUILD_MODIFIED && "modified"].filter(Boolean);
+  const details = [VITE_BUILD_COMMIT, VITE_BUILD_MODIFIED && t("settings.about.modified")].filter(
+    Boolean,
+  );
   return details.length ? `${version} (${details.join(", ")})` : version;
 }
 
 /** Settings › About: the logo, name and version, what Vandal is, who made it, where it lives, and where to report bugs. */
 export function AboutCard({ id }: ControlProps<AboutItem>) {
+  const t = useTranslation();
   return (
     <div id={id} className={styles.about}>
       <img className={styles.aboutLogo} src={logo} alt="" />
       <div className={styles.aboutText}>
         <p className={styles.aboutName}>
-          Vandal <span className={styles.aboutVersion}>{versionLabel()}</span>
+          Vandal <span className={styles.aboutVersion}>{versionLabel(t)}</span>
         </p>
         {/* The tagline, as in the GitHub repo's About description. */}
-        <p className={styles.aboutDescription}>
-          The screenshot & markup tool that unlocks your productivity.
-        </p>
+        <p className={styles.aboutDescription}>{t("settings.about.tagline")}</p>
         <p className={styles.aboutMeta}>
-          Made by{" "}
+          {t("settings.about.author")}{" "}
           <button
             type="button"
             className={`${styles.aboutLink} ${styles.aboutInlineLink}`}
@@ -39,9 +41,9 @@ export function AboutCard({ id }: ControlProps<AboutItem>) {
             {pkg.author}
           </button>
           <br />
-          Copyright © 2026 {pkg.author}
+          {t("settings.about.copyright", { author: pkg.author })}
           <br />
-          Free software under the GNU GPL v3.0 or later.
+          {t("settings.about.license")}
         </p>
         <div className={styles.aboutLinks}>
           <button
@@ -63,21 +65,21 @@ export function AboutCard({ id }: ControlProps<AboutItem>) {
             className={styles.aboutLink}
             onClick={() => void commands.openQuickStart()}
           >
-            Quick start guide
+            {t("settings.about.guide")}
           </button>
           <button
             type="button"
             className={styles.aboutLink}
             onClick={() => void commands.openIssues()}
           >
-            Report a bug or suggest an idea
+            {t("settings.about.issues")}
           </button>
           <button
             type="button"
             className={styles.aboutLink}
             onClick={() => void commands.openLicenses()}
           >
-            Open-source licenses
+            {t("settings.about.licenses")}
           </button>
         </div>
       </div>

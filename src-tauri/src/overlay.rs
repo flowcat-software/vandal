@@ -16,6 +16,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 
 use crate::geometry::{monitor_at, MonitorInfo, PhysicalPoint, PhysicalRect};
+use crate::i18n::tr;
 
 const PREFIX: &str = "overlay-";
 
@@ -42,7 +43,7 @@ fn create(app: &AppHandle, m: &MonitorInfo) -> tauri::Result<()> {
     );
     // Quick edit's toolbar card follows the theme.
     let window = crate::appearance::themed(app, builder)
-        .title("Vandal overlay")
+        .title(tr!("window.overlay"))
         .decorations(false)
         .resizable(false)
         .shadow(false)

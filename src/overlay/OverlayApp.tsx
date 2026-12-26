@@ -1,3 +1,4 @@
+import { t } from "../shared/i18n";
 import {
   useCallback,
   useEffect,
@@ -274,7 +275,9 @@ export function OverlayApp() {
         if (r.status === "error") setNotice({ text: r.error, error: true });
         else if (!r.data.closed)
           setNotice({
-            text: r.data.path ? `Saved ${r.data.path.split(/[\\/]/).pop()}` : "Copied",
+            text: r.data.path
+              ? t("editor.saved", { name: r.data.path.split(/[\\/]/).pop() ?? r.data.path })
+              : t("overlay.copied"),
           });
       } finally {
         setBusy(false);

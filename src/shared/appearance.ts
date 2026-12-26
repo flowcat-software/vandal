@@ -3,6 +3,7 @@
 // it in step with the setting while the window is open, and sets the accent.
 // theme.css does the rest.
 
+import { applyLanguage, getLanguage, t } from "./i18n";
 import { onAccent, type AccentShades } from "./accent";
 import { commands, events, type Settings, type WindowsAccent } from "./ipc";
 
@@ -36,6 +37,7 @@ function applyAccent(): void {
 
 function apply(a: Appearance | undefined): void {
   applyTheme(a);
+  applyLanguage(a?.language);
   accent = a?.accent ?? "windows";
   if (accent === "windows" && windowsAccent === undefined) {
     void commands.windowsAccent().then((w) => {
@@ -47,11 +49,27 @@ function apply(a: Appearance | undefined): void {
 }
 
 /** Follow the appearance settings (and the Windows accent) in this window. */
-export function startAppearanceSync(): void {
-  void events.settingsChanged.listen(({ payload }) => apply(payload.appearance));
+export function startAppearanceSync(page: "editor" | "settings" | "overlay"): void {
+  // The native title may be a file name. Keep the page's own accessible
+  // title and lang in sync without changing that window title.
+  function title() {
+    document.documentElement.lang = getLanguage();
+    document.title = t(`window.${page}`);
+  }
+  title();
+  let changed = false;
+  void events.settingsChanged.listen(({ payload }) => {
+    changed = true;
+    apply(payload.appearance);
+    title();
+  });
   void events.windowsAccentChanged.listen(({ payload }) => {
     windowsAccent = payload;
     applyAccent();
   });
-  void commands.getSettings().then((s) => apply(s.appearance));
+  void commands.getSettings().then((s) => {
+    if (changed) return;
+    apply(s.appearance);
+    title();
+  });
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { CONTROL_HINTS, chooseHint, parseHint, withShortcuts, type HintState } from "./hints";
+import en from "../shared/locales/hints.en";
+import { chooseHint, parseHint, withShortcuts, type HintState } from "./hints";
 import { DEFAULT_SHORTCUTS } from "./shortcuts";
 
 const base: HintState = {
@@ -24,7 +25,7 @@ const base: HintState = {
 describe("chooseHint", () => {
   it("prefers the hovered control, then the drag, then the tool", () => {
     const s: HintState = { ...base, tool: "rect", hover: "copy", drag: "square" };
-    expect(chooseHint(s)).toBe(CONTROL_HINTS.copy);
+    expect(chooseHint(s)).toBe(en.control.copy);
     expect(chooseHint({ ...s, hover: null })).toBe("[Shift] square");
     expect(chooseHint({ ...s, hover: null, drag: null })).toMatch(/^\[Shift\] square/);
   });
@@ -35,7 +36,7 @@ describe("chooseHint", () => {
     expect(hint).toContain("[Ctrl+O]");
     expect(hint).not.toContain("tools");
     // A hovered control still explains itself.
-    expect(chooseHint({ ...base, mode: "empty", hover: "copy" })).toBe(CONTROL_HINTS.copy);
+    expect(chooseHint({ ...base, mode: "empty", hover: "copy" })).toBe(en.control.copy);
   });
 
   it("shows the general shortcuts with Select and nothing selected", () => {
@@ -106,7 +107,7 @@ describe("parseHint", () => {
   });
 
   it("parses every hint in the table", () => {
-    for (const hint of Object.values(CONTROL_HINTS)) {
+    for (const hint of Object.values(en.control)) {
       for (const part of parseHint(hint)) {
         if ("text" in part) expect(part.text).not.toMatch(/[[\]]/);
         else expect(part.keys.every((k) => k.length > 0)).toBe(true);

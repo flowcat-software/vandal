@@ -4,6 +4,7 @@
 // the document's version, caches each version's pixels for instant undo, and
 // tells Rust which versions the history still reaches.
 
+import { t } from "../shared/i18n";
 import { docStore, type DocState } from "../markup/model/store";
 import { versionsIn } from "../markup/model/resize";
 import { useRedactSource } from "../markup/redact";
@@ -33,7 +34,7 @@ export function paintFrame(target: HTMLCanvasElement, frame: Frame): void {
   target.width = frame.width;
   target.height = frame.height;
   const ctx = target.getContext("2d");
-  if (!ctx) throw new Error("No 2D canvas context.");
+  if (!ctx) throw new Error(t("editor.canvas"));
   ctx.putImageData(new ImageData(frame.pixels, frame.width, frame.height), 0, 0);
   // Redactions preview from these pixels (PLAN 3D.3); Detect text forgets
   // the old image's words.
@@ -80,7 +81,7 @@ export async function resizeImage(width: number, height: number): Promise<void> 
     // scale marks for an image they weren't made on.
     if (docStore.getState().doc !== doc) {
       frames.delete(image.version);
-      throw new Error("The image changed while resizing. Try again.");
+      throw new Error(t("resize.changed"));
     }
   } finally {
     pending.delete(image.version);
@@ -90,7 +91,7 @@ export async function resizeImage(width: number, height: number): Promise<void> 
 
 async function fetchVersion(version: number): Promise<Pixels> {
   const res = await fetch(`${baseUrl}/v/${version}`);
-  if (!res.ok) throw new Error(`Couldn't load the resized image (HTTP ${res.status}).`);
+  if (!res.ok) throw new Error(t("resize.loadFailed", { status: res.status }));
   return new Uint8ClampedArray(await res.arrayBuffer());
 }
 

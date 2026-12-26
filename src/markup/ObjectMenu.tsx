@@ -1,3 +1,4 @@
+import { useTranslation, type MessageKey } from "../shared/i18n";
 import { useEffect, useRef, useState } from "react";
 import { markupClipboard } from "./markupClipboard";
 import { useMenuPlacement } from "./menuPlacement";
@@ -15,11 +16,11 @@ interface Props {
   onClose: () => void;
 }
 
-const ARRANGE: { how: Reorder; label: string; keys: string }[] = [
-  { how: "front", label: "To Front", keys: "Ctrl+Shift+]" },
-  { how: "forward", label: "Forward One", keys: "Ctrl+]" },
-  { how: "backward", label: "Back One", keys: "Ctrl+[" },
-  { how: "back", label: "To Back", keys: "Ctrl+Shift+[" },
+const ARRANGE: { how: Reorder; label: MessageKey; keys: string }[] = [
+  { how: "front", label: "object.front", keys: "Ctrl+Shift+]" },
+  { how: "forward", label: "object.forward", keys: "Ctrl+]" },
+  { how: "backward", label: "object.backward", keys: "Ctrl+[" },
+  { how: "back", label: "object.back", keys: "Ctrl+Shift+[" },
 ];
 
 /**
@@ -29,6 +30,7 @@ const ARRANGE: { how: Reorder; label: string; keys: string }[] = [
  * focus closes it.
  */
 export function ObjectMenu({ at, onObject, onClose }: Props) {
+  const t = useTranslation();
   const menuRef = useRef<HTMLDivElement>(null);
   const arrange = useDoc((s) => canArrange(s.doc, s.selection));
   const hasObjects = useDoc((s) => s.doc.annotations.length > 0);
@@ -92,18 +94,18 @@ export function ObjectMenu({ at, onObject, onClose }: Props) {
       {clipboard && (
         <>
           <Row
-            label="Copy All Marks"
+            label={t("object.copyAll")}
             disabled={!hasObjects}
             onClick={run(() => clipboard.copyAll())}
           />
           <Row
-            label={selected > 1 ? `Copy ${selected} Marks` : "Copy Mark"}
+            label={selected > 1 ? t("object.copyMany", { count: selected }) : t("object.copy")}
             keys="Ctrl+Shift+C"
             disabled={!onObject}
             onClick={run(() => clipboard.copySelection())}
           />
           <Row
-            label="Paste Marks"
+            label={t("object.paste")}
             keys="Ctrl+V"
             disabled={!canPaste}
             onClick={run(() => clipboard.paste())}
@@ -112,24 +114,31 @@ export function ObjectMenu({ at, onObject, onClose }: Props) {
         </>
       )}
       <Row
-        label="Copy Style"
+        label={t("object.copyStyle")}
         keys="Ctrl+Alt+C"
         disabled={!onObject}
         onClick={run(() => void copyStyle())}
       />
       <Row
-        label={selected > 1 ? `Paste Style to ${selected} Marks` : "Paste Style"}
+        label={
+          selected > 1 ? t("object.pasteStyleMany", { count: selected }) : t("object.pasteStyle")
+        }
         keys="Ctrl+Alt+V"
         disabled={!onObject || !hasStyle}
         onClick={run(() => void pasteStyle())}
       />
       <div className={styles.menuSep} role="separator" />
-      <Row label="Duplicate" keys="Ctrl+D" disabled={!onObject} onClick={run(duplicateSelection)} />
+      <Row
+        label={t("object.duplicate")}
+        keys="Ctrl+D"
+        disabled={!onObject}
+        onClick={run(duplicateSelection)}
+      />
       <div className={styles.menuSep} role="separator" />
       {ARRANGE.map(({ how, label, keys }) => (
         <Row
           key={how}
-          label={label}
+          label={t(label)}
           keys={keys}
           disabled={!onObject || !arrange}
           onClick={run(() => store().reorder(store().selection, how))}
@@ -137,7 +146,7 @@ export function ObjectMenu({ at, onObject, onClose }: Props) {
       ))}
       <div className={styles.menuSep} role="separator" />
       <Row
-        label="Delete"
+        label={t("common.delete")}
         keys="Del"
         disabled={!onObject}
         onClick={run(() => store().remove(store().selection))}

@@ -200,6 +200,8 @@ export type Item =
 export type ItemKind = Item["kind"];
 
 export interface Group {
+  /** Stable within a section, independent of the displayed title. */
+  id: string;
   title?: string;
   /** The toolbar tool it's about: its icon goes before the title. */
   tool?: ToolId;
@@ -217,13 +219,53 @@ export interface Section {
   groups: Group[];
 }
 
-/** Does `item` match every word of `query` (case-insensitive)? */
-export function matchesQuery(item: Item, section: Section, query: string): boolean {
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  if (words.length === 0) return true;
-  const haystack = [item.label, item.description, section.title, ...(item.keywords ?? [])]
-    .filter(Boolean)
-    .join(" ")
-    .toLowerCase();
-  return words.every((w) => haystack.includes(w));
+/** A group's element id, for the sidebar's links. */
+export function groupId(section: Section, group: Group): string {
+  return `group-${section.id}-${group.id}`;
+}
+
+/** Merge translated search terms by stable item id, including the English names in guides. */
+export function searchIndex(sections: Section[]): ReadonlyMap<string, string> {
+  const index = new Map<string, string>();
+  for (const section of sections) {
+    for (const group of section.groups) {
+      for (const item of group.items) {
+        const terms = [
+          index.get(item.id),
+          section.title,
+          group.title,
+          group.description,
+          item.label,
+          item.description,
+          item.kind === "text" && item.help,
+          ...(item.keywords ?? []),
+          ...(item.kind === "choice" ? item.options.map((o) => o.label) : []),
+        ];
+        index.set(item.id, terms.filter(Boolean).join(" ").toLowerCase());
+      }
+    }
+  }
+  return index;
+}
+
+/** Show visible settings matching every query word, in their original order. */
+export function searchSections(
+  sections: Section[],
+  index: ReadonlyMap<string, string>,
+  query: string,
+  settings: Settings,
+) {
+  const words = query.trim().toLowerCase().split(/\s+/);
+  return sections
+    .map((section) => ({
+      section,
+      items: section.groups
+        .flatMap((g) => g.items)
+        .filter((item) => {
+          if (item.visible && !item.visible(settings)) return false;
+          const terms = index.get(item.id) ?? "";
+          return words.every((word) => terms.includes(word));
+        }),
+    }))
+    .filter((r) => r.items.length > 0);
 }

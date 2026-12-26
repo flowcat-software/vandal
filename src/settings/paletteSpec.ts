@@ -1,6 +1,8 @@
 // Editing a color palette in Settings (PLAN 2C.2): reordering and checks.
 // Rust normalizes too; this keeps the editor from sending what it would drop.
 
+import { t } from "./i18n";
+
 export const MAX_COLORS = 10;
 
 /** `list` with the item at `from` moved to `to`. */
@@ -23,8 +25,8 @@ export function dropIndex(centers: readonly number[], from: number, x: number): 
 /** Why `color` can't go in at `index` (null: a new one), if it can't. */
 export function paletteError(colors: readonly string[], color: string, index: number | null) {
   const at = colors.findIndex((c) => c.toLowerCase() === color.toLowerCase());
-  if (at !== -1 && at !== index) return "That color is already in the palette.";
+  if (at !== -1 && at !== index) return t("settings.palette.duplicate");
   if (index === null && colors.length >= MAX_COLORS)
-    return `The palette is full (${MAX_COLORS} colors).`;
+    return t("settings.palette.full", { max: MAX_COLORS });
   return null;
 }

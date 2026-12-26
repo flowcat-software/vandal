@@ -1,3 +1,4 @@
+import { useTranslation } from "../shared/i18n";
 import { hint } from "./HintLine";
 import type { ReactNode } from "react";
 import { pickIntoChip } from "./eyedropper";
@@ -30,22 +31,23 @@ export function Toolbar({
   disabled = false,
   eyedropper = false,
 }: Props) {
+  const t = useTranslation();
   const tool = useToolStore((s) => s.tool);
   const undoable = useDoc(canUndo);
   const redoable = useDoc(canRedo);
   const keys = useStyleConfig((s) => s.shortcuts);
 
   return (
-    <div className={styles.toolbar} role="toolbar" aria-label="Tools">
+    <div className={styles.toolbar} role="toolbar" aria-label={t("toolbar.tools")}>
       {TOOL_BUTTONS.map((b) => (
         <button
           key={b.id}
           type="button"
           className={styles.tool}
           {...hint(`tool.${b.id}`)}
-          aria-label={`${b.label}${keySuffix(keys[b.id])}`}
+          aria-label={t(b.label) + keySuffix(keys[b.id])}
           aria-pressed={toolsActive && !disabled && tool === b.id}
-          title={`${b.label}${keySuffix(keys[b.id])}`}
+          title={t(b.label) + keySuffix(keys[b.id])}
           disabled={disabled}
           onClick={() => {
             onPickTool?.(b.id);
@@ -63,8 +65,8 @@ export function Toolbar({
           type="button"
           className={styles.tool}
           {...hint("tool.eyedropper")}
-          aria-label={`Eyedropper${keySuffix(keys.eyedropper)}`}
-          title={`Pick a color from the screen${keySuffix(keys.eyedropper)}`}
+          aria-label={t("tool.eyedropper") + keySuffix(keys.eyedropper)}
+          title={t("toolbar.pickColor") + keySuffix(keys.eyedropper)}
           disabled={disabled}
           onClick={() => void pickIntoChip()}
         >
@@ -76,8 +78,8 @@ export function Toolbar({
         type="button"
         className={styles.tool}
         {...hint("undo")}
-        aria-label="Undo (Ctrl+Z)"
-        title="Undo (Ctrl+Z)"
+        aria-label={t("toolbar.undo") + " (Ctrl+Z)"}
+        title={t("toolbar.undo") + " (Ctrl+Z)"}
         disabled={disabled || !undoable}
         onClick={() => docStore.getState().undo()}
       >
@@ -90,8 +92,8 @@ export function Toolbar({
         type="button"
         className={styles.tool}
         {...hint("redo")}
-        aria-label="Redo (Ctrl+Y)"
-        title="Redo (Ctrl+Y)"
+        aria-label={t("toolbar.redo") + " (Ctrl+Y)"}
+        title={t("toolbar.redo") + " (Ctrl+Y)"}
         disabled={disabled || !redoable}
         onClick={() => docStore.getState().redo()}
       >

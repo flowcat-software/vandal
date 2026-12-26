@@ -24,6 +24,7 @@ use tauri_plugin_updater::{Update, UpdaterExt};
 use tauri_specta::Event;
 use tauri_winrt_notification::Toast;
 
+use crate::i18n::tr;
 use crate::settings::{UpdateChannel, UpdateSettings};
 use crate::state::AppState;
 use crate::{editor, output, session};
@@ -151,9 +152,7 @@ fn endpoint(channel: UpdateChannel) -> Result<Url, String> {
     let url = match std::env::var(ENDPOINT_ENV) {
         Ok(url) => url,
         Err(_) if cfg!(debug_assertions) => {
-            return Err(format!(
-                "Dev builds don't update (set {ENDPOINT_ENV} to test)."
-            ));
+            return Err(tr!("update.devDisabled", variable = ENDPOINT_ENV));
         }
         Err(_) => {
             let name = match channel {
@@ -164,7 +163,7 @@ fn endpoint(channel: UpdateChannel) -> Result<Url, String> {
         }
     };
     url.parse()
-        .map_err(|e| format!("Bad update address {url}: {e}"))
+        .map_err(|e| tr!("update.badAddress", url = url, error = e))
 }
 
 /// Ask the channel's manifest for a newer version. Remembers what it finds
@@ -182,7 +181,7 @@ pub async fn check(app: &AppHandle<Wry>, notify: bool) -> Result<Option<UpdateIn
     let updater = app
         .updater_builder()
         .endpoints(vec![endpoint(channel)?])
-        .map_err(|e| e.to_string())?
+        .map_err(|e| tr!("update.error", error = e))?
         .timeout(REQUEST_TIMEOUT)
         // The plugin would relaunch with this run's arguments (`--edit`,
         // `--open-capture <temp file>`...); start quietly instead (3P.0).
@@ -191,7 +190,7 @@ pub async fn check(app: &AppHandle<Wry>, notify: bool) -> Result<Option<UpdateIn
         // The plugin ends the app with `process::exit`, skipping RunEvent::Exit.
         .on_before_exit(move || before_exit(&exit_app))
         .build()
-        .map_err(|e| e.to_string())?;
+        .map_err(|e| tr!("update.error", error = e))?;
     let found = updater.check().await.map_err(|e| {
         logln!("[updates] check: {e}");
         friendly_error(&e)
@@ -225,20 +224,20 @@ fn notify_available(app: &AppHandle<Wry>, info: &UpdateInfo) {
         .unwrap()
         .any_unsaved();
     let detail = if unsaved {
-        "You have unsaved changes. Vandal will ask you to save them before it installs."
+        tr!("update.unsaved")
     } else {
-        "Installing restarts Vandal."
+        tr!("update.restart")
     };
     let toast = Toast::new(&output::app_id(&app))
-        .title(&format!(
-            "{} {} is available",
-            crate::product_name(&app),
-            info.version
+        .title(&tr!(
+            "update.available",
+            product = crate::product_name(&app),
+            version = info.version
         ))
         .text1(detail)
         .sound(None)
-        .add_button("Install", "install")
-        .add_button("Later", "later");
+        .add_button(tr!("update.install"), "install")
+        .add_button(tr!("update.later"), "later");
     let toast = toast.on_activated(move |action| {
         match action.as_deref() {
             Some("install") => install_in_background(&app),
@@ -287,13 +286,14 @@ pub fn announce_updated(app: &AppHandle<Wry>) {
     let version = app.package_info().version.to_string();
     let app = app.clone();
     let toast = Toast::new(&output::app_id(&app))
-        .title(&format!(
-            "{} updated to {version}",
-            crate::product_name(&app)
+        .title(&tr!(
+            "update.installed",
+            product = crate::product_name(&app),
+            version = version
         ))
-        .text1("See what's new in this version.")
+        .text1(tr!("update.releaseNotes"))
         .sound(None)
-        .add_button("What's new", "notes");
+        .add_button(tr!("update.whatsNew"), "notes");
     let toast = toast.on_activated(move |action| {
         match action.as_deref() {
             None | Some("notes") => open_release_notes(&version),
@@ -329,7 +329,7 @@ pub fn install_in_background(app: &AppHandle<Wry>) {
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
         if let Err(e) = install(&app).await {
-            output::notify_error(&app, "Update not installed", &e);
+            output::notify_error(&app, tr!("update.notInstalled"), &e);
         }
     });
 }
@@ -353,9 +353,9 @@ pub async fn install(app: &AppHandle<Wry>) -> Result<(), String> {
         .lock()
         .unwrap()
         .clone()
-        .ok_or("No update to install: check for updates first.")?;
+        .ok_or_else(|| tr!("update.unavailable"))?;
     if state.installing.swap(true, Ordering::SeqCst) {
-        return Err("The update is already installing.".into());
+        return Err(tr!("update.installing").into());
     }
     let result = install_inner(app, &update).await;
     state.installing.store(false, Ordering::SeqCst);
@@ -384,12 +384,12 @@ async fn install_inner(app: &AppHandle<Wry>, update: &Update) -> Result<(), Stri
             friendly_error(&e)
         })?;
     if !leave_editors(app).await {
-        return Err("An editor is still open, so the update wasn't installed.".into());
+        return Err(tr!("update.editorOpen").into());
     }
     ensure_no_capture(app)?;
     update
         .install(bytes)
-        .map_err(|e| format!("The installer didn't start: {e}"))
+        .map_err(|e| tr!("update.startFailed", error = e))
 }
 
 /// What to tell people when a check or download fails; the details go to the log.
@@ -400,22 +400,20 @@ fn friendly_error(e: &tauri_plugin_updater::Error) -> String {
         | E::Base64(_)
         | E::SignatureUtf8(_)
         | E::SignedVersionMismatch { .. }
-        | E::MissingSignedVersion => concat!(
-            "This update couldn't be verified as coming from Vandal, so it wasn't installed ",
-            "and nothing changed. Try again later, and if it keeps happening, please report it ",
-            "at github.com/flowcat-software/vandal/issues.",
-        )
-        .into(),
+        | E::MissingSignedVersion => tr!(
+            "update.unverified",
+            issues = "github.com/flowcat-software/vandal/issues"
+        ),
         E::Reqwest(_) | E::Network(_) | E::ReleaseNotFound | E::Io(_) => {
-            "Couldn't reach the update server. Check your internet connection and try again.".into()
+            tr!("update.offline").into()
         }
-        other => format!("Something went wrong with the update: {other}"),
+        other => tr!("update.error", error = other),
     }
 }
 
 fn ensure_no_capture(app: &AppHandle<Wry>) -> Result<(), String> {
     match session::current(app) {
-        Some(_) => Err("Finish or cancel the capture first.".into()),
+        Some(_) => Err(tr!("update.capturing").into()),
         None => Ok(()),
     }
 }

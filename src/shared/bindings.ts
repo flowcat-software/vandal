@@ -417,6 +417,7 @@ export type AfterCapture = {
 };
 
 export type Appearance = {
+	language?: Language,
 	theme?: ThemeMode,
 	/**  `"windows"` (the Windows accent color) or a `#rrggbb` the user picked. */
 	accent?: string,
@@ -692,6 +693,8 @@ export type IconAction =
 "capture" | 
 /**  An empty editor window. */
 "editor";
+
+export type Language = "system" | "en";
 
 /**  Why an editor's document is about to go, for the "save first?" question. */
 export type LeaveReason = "close" | 

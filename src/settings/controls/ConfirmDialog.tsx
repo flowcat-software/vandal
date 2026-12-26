@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from "react";
+import { useTranslation } from "../i18n";
 import styles from "./controls.module.css";
 
 interface Props {
@@ -15,6 +16,7 @@ interface Props {
  * so Enter answers yes.
  */
 export function ConfirmDialog({ title, children, confirm, onConfirm, onCancel }: Props) {
+  const t = useTranslation();
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = ref.current;
@@ -37,7 +39,7 @@ export function ConfirmDialog({ title, children, confirm, onConfirm, onCancel }:
       <div className={styles.dialogBody}>{children}</div>
       <div className={styles.dialogButtons}>
         <button type="button" className={styles.button} onClick={onCancel}>
-          Cancel
+          {t("common.cancel")}
         </button>
         <button
           type="button"

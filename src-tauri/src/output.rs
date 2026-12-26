@@ -15,6 +15,7 @@ use crate::capture::MonitorFrame;
 use crate::compose::RgbaImage;
 use crate::frames::Capture;
 use crate::geometry::PhysicalRect;
+use crate::i18n::tr;
 use crate::settings::{SaveSettings, Settings};
 use crate::state::AppState;
 
@@ -186,7 +187,7 @@ pub fn deliver(
                 Ok(p) => Some(p),
                 Err(e) => {
                     logln!("[output] save failed: {e}");
-                    notify_error(&app, "Couldn't save screenshot", &e);
+                    notify_error(&app, tr!("notification.saveFailed"), &e);
                     None
                 }
             }
@@ -234,7 +235,11 @@ fn wants_notification(settings: &Settings, copied: bool, saved: bool) -> bool {
 fn save_recent(app: &AppHandle, image_id: u32) {
     let state = app.state::<AppState>();
     let Some(Recent { image, .. }) = state.recent_images.lock().unwrap().get(image_id) else {
-        notify_error(app, "Couldn't save screenshot", "It's no longer in memory.");
+        notify_error(
+            app,
+            tr!("notification.saveFailed"),
+            tr!("notification.gone"),
+        );
         return;
     };
     let settings = state.settings.read().unwrap().clone();
@@ -257,7 +262,7 @@ fn save_recent(app: &AppHandle, image_id: u32) {
         ),
         Err(e) => {
             forget_recent(app, image_id);
-            notify_error(app, "Couldn't save screenshot", &e);
+            notify_error(app, tr!("notification.saveFailed"), &e);
         }
     }
 }
@@ -268,18 +273,28 @@ pub fn copy_to_clipboard(image: &RgbaImage) -> Result<(), String> {
     crate::clipboard::set_image(image)
 }
 
+fn clipboard_error(error: arboard::Error) -> String {
+    match error {
+        arboard::Error::ClipboardOccupied => tr!("clipboard.occupied").into(),
+        arboard::Error::ClipboardNotSupported => tr!("clipboard.unsupported").into(),
+        arboard::Error::ConversionFailure => tr!("clipboard.conversionFailed").into(),
+        arboard::Error::Unknown { description } => tr!("clipboard.error", error = description),
+        other => tr!("clipboard.error", error = other),
+    }
+}
+
 /// Text on the clipboard (the color picker's copy, PLAN 3Y).
 pub fn copy_text(text: &str) -> Result<(), String> {
-    let mut clipboard = arboard::Clipboard::new().map_err(|e| e.to_string())?;
-    clipboard.set_text(text).map_err(|e| e.to_string())
+    let mut clipboard = arboard::Clipboard::new().map_err(clipboard_error)?;
+    clipboard.set_text(text).map_err(clipboard_error)
 }
 
 /// The image on the clipboard ("New from clipboard").
 pub fn paste_image() -> Result<RgbaImage, String> {
-    let mut clipboard = arboard::Clipboard::new().map_err(|e| e.to_string())?;
+    let mut clipboard = arboard::Clipboard::new().map_err(clipboard_error)?;
     let data = clipboard.get_image().map_err(|e| match e {
-        arboard::Error::ContentNotAvailable => "The clipboard has no image.".to_string(),
-        e => e.to_string(),
+        arboard::Error::ContentNotAvailable => tr!("clipboard.noImage").to_string(),
+        e => clipboard_error(e),
     })?;
     Ok(RgbaImage {
         width: data.width as u32,
@@ -291,10 +306,10 @@ pub fn paste_image() -> Result<RgbaImage, String> {
 /// The text on the clipboard. Read here, not in the page, where WebView2
 /// would ask the user for permission.
 pub fn paste_text() -> Result<String, String> {
-    let mut clipboard = arboard::Clipboard::new().map_err(|e| e.to_string())?;
+    let mut clipboard = arboard::Clipboard::new().map_err(clipboard_error)?;
     clipboard.get_text().map_err(|e| match e {
-        arboard::Error::ContentNotAvailable => "the clipboard has no text".to_string(),
-        e => e.to_string(),
+        arboard::Error::ContentNotAvailable => tr!("clipboard.noText").to_string(),
+        e => clipboard_error(e),
     })
 }
 
@@ -509,7 +524,8 @@ pub fn unique_path(dir: &Path, stem: &str, ext: &str, exists: impl Fn(&Path) -> 
 
 pub fn save_with_template(save: &SaveSettings, image: &RgbaImage) -> Result<PathBuf, String> {
     let dir = resolve_dir(&save.directory);
-    std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    std::fs::create_dir_all(&dir)
+        .map_err(|e| tr!("file.createFolderFailed", path = dir.display(), error = e))?;
     let stem = file_stem(&dir, &save.filename_template);
     let path = unique_path(&dir, &stem, "png", |p| p.exists());
     write_png(image, &path)?;
@@ -520,7 +536,8 @@ pub fn save_with_template(save: &SaveSettings, image: &RgbaImage) -> Result<Path
 pub fn write_png(image: &RgbaImage, path: &Path) -> Result<(), String> {
     // Its name stays out of the log (PLAN 3V.8).
     crate::log::private_file(path);
-    let file = File::create(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let file = File::create(path)
+        .map_err(|e| tr!("file.createFailed", path = path.display(), error = e))?;
     write_png_to(image, BufWriter::new(file))
 }
 
@@ -530,11 +547,10 @@ pub fn write_png_to(image: &RgbaImage, out: impl std::io::Write) -> Result<(), S
     encoder.set_color(png::ColorType::Rgba);
     encoder.set_depth(png::BitDepth::Eight);
     encoder.set_compression(png::Compression::Fast);
-    let mut writer = encoder.write_header().map_err(|e| e.to_string())?;
-    writer
-        .write_image_data(&image.rgba)
-        .map_err(|e| e.to_string())?;
-    writer.finish().map_err(|e| e.to_string())
+    let png_error = |e| tr!("file.pngFailed", error = e);
+    let mut writer = encoder.write_header().map_err(png_error)?;
+    writer.write_image_data(&image.rgba).map_err(png_error)?;
+    writer.finish().map_err(png_error)
 }
 
 /// The toast thumbnail's longest side: twice the toast's width (about 364
@@ -603,10 +619,10 @@ struct CaptureToast {
 
 fn notify_capture(app: &AppHandle, t: CaptureToast) {
     let title = match (t.copied, t.saved.is_some()) {
-        (true, true) => "Screenshot copied and saved",
-        (true, false) => "Screenshot copied to clipboard",
-        (false, true) => "Screenshot saved",
-        (false, false) => "Screenshot captured",
+        (true, true) => tr!("notification.copiedSaved"),
+        (true, false) => tr!("notification.copied"),
+        (false, true) => tr!("notification.saved"),
+        (false, false) => tr!("notification.captured"),
     };
     let mut detail = format!("{} × {}", t.width, t.height);
     if let Some(p) = t.saved.as_deref().and_then(|p| p.file_name()) {
@@ -615,12 +631,12 @@ fn notify_capture(app: &AppHandle, t: CaptureToast) {
 
     let mut buttons = Vec::new();
     if t.offer_edit {
-        buttons.push(("Edit", "edit"));
+        buttons.push((tr!("notification.edit"), "edit"));
     }
     if t.saved.is_some() {
-        buttons.push(("Open folder", "open-folder"));
+        buttons.push((tr!("notification.openFolder"), "open-folder"));
     } else if t.offer_save {
-        buttons.push(("Save", "save"));
+        buttons.push((tr!("action.save"), "save"));
     }
     let image_id = t.image_id;
     let app_id = app_id(app);
@@ -692,7 +708,7 @@ fn expire_later(app: &AppHandle, id: u32) {
 /// The color picker copied `text` (PLAN 3Y): a quiet toast saying what.
 pub fn notify_color_copied(app: &AppHandle, text: &str) {
     let toast = Toast::new(&app_id(app))
-        .title("Color copied")
+        .title(tr!("notification.colorCopied"))
         .text1(text)
         .sound(None);
     if let Err(e) = toast.show() {

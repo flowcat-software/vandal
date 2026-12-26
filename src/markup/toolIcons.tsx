@@ -1,14 +1,15 @@
 // The tools' buttons, in the toolbar's order, with their icons (24 × 24, drawn
 // with 1.6 strokes). Settings shows the icons beside the tools' names too.
 
+import type { MessageKey } from "../shared/i18n";
 import type { ReactNode } from "react";
 import type { ToolId } from "./toolStore";
 
-export const TOOL_BUTTONS: { id: ToolId; label: string; icon: ReactNode }[] = [
-  { id: "select", label: "Select", icon: <path d="M6 5l12 7.2-5.4 1.4-2.6 5.4z" /> },
+export const TOOL_BUTTONS: { id: ToolId; label: MessageKey; icon: ReactNode }[] = [
+  { id: "select", label: "tool.select", icon: <path d="M6 5l12 7.2-5.4 1.4-2.6 5.4z" /> },
   {
     id: "pen",
-    label: "Pen",
+    label: "tool.pen",
     icon: (
       <>
         <path d="M4 20l1-4L16 5l3 3L8 19z" />
@@ -18,7 +19,7 @@ export const TOOL_BUTTONS: { id: ToolId; label: string; icon: ReactNode }[] = [
   },
   {
     id: "highlighter",
-    label: "Highlighter",
+    label: "tool.highlighter",
     icon: (
       <>
         <path d="M9 15l-2 5h5l1-2" />
@@ -26,10 +27,10 @@ export const TOOL_BUTTONS: { id: ToolId; label: string; icon: ReactNode }[] = [
       </>
     ),
   },
-  { id: "line", label: "Line", icon: <path d="M5 19L19 5" /> },
+  { id: "line", label: "tool.line", icon: <path d="M5 19L19 5" /> },
   {
     id: "arrow",
-    label: "Arrow",
+    label: "tool.arrow",
     icon: (
       <>
         <path d="M5 19L19 5" />
@@ -39,22 +40,22 @@ export const TOOL_BUTTONS: { id: ToolId; label: string; icon: ReactNode }[] = [
   },
   {
     id: "rect",
-    label: "Rectangle",
+    label: "tool.rect",
     icon: <rect x="4" y="6" width="16" height="12" rx="1" />,
   },
   {
     id: "ellipse",
-    label: "Ellipse",
+    label: "tool.ellipse",
     icon: <ellipse cx="12" cy="12" rx="8.5" ry="6.5" />,
   },
   {
     id: "text",
-    label: "Text",
+    label: "tool.text",
     icon: <path d="M5 7V5h14v2M12 5v14M9 19h6" />,
   },
   {
     id: "callout",
-    label: "Callout",
+    label: "tool.callout",
     // A box of text with a pointer down to the left.
     icon: (
       <>
@@ -66,7 +67,7 @@ export const TOOL_BUTTONS: { id: ToolId; label: string; icon: ReactNode }[] = [
   },
   {
     id: "redact",
-    label: "Redact",
+    label: "tool.redact",
     icon: (
       <>
         <rect x="4" y="4" width="16" height="16" rx="2" />
@@ -77,7 +78,7 @@ export const TOOL_BUTTONS: { id: ToolId; label: string; icon: ReactNode }[] = [
   },
   {
     id: "spotlight",
-    label: "Spotlight",
+    label: "tool.spotlight",
     icon: (
       <>
         <path
@@ -94,7 +95,7 @@ export const TOOL_BUTTONS: { id: ToolId; label: string; icon: ReactNode }[] = [
   },
   {
     id: "step",
-    label: "Step",
+    label: "toolbar.step",
     icon: (
       <>
         <circle cx="12" cy="12" r="8.5" />

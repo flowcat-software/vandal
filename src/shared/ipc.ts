@@ -1,5 +1,6 @@
 // Typed IPC surface for the frontend. Always go through this module rather than
 // raw `invoke` strings; `bindings.ts` is generated from the Rust commands.
+import { t } from "./i18n";
 import {
   commands,
   events,
@@ -76,5 +77,5 @@ export async function uploadPixels(
     headers: { "content-type": "application/octet-stream" },
     body: rgba,
   });
-  if (!res.ok) throw new Error(`Couldn't send the annotations (HTTP ${res.status}).`);
+  if (!res.ok) throw new Error(t("editor.uploadFailed", { status: res.status }));
 }

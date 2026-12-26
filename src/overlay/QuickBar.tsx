@@ -1,3 +1,4 @@
+import { useTranslation } from "../shared/i18n";
 import { forwardRef } from "react";
 import { useDoc } from "../markup/model/store";
 import { Toolbar } from "../markup/Toolbar";
@@ -29,6 +30,7 @@ export const QuickBar = forwardRef<HTMLDivElement, Props>(function QuickBar(
   { x, y, busy, notice, onCopy, onSave, onOpenEditor, onExit },
   ref,
 ) {
+  const t = useTranslation();
   // The options row shows when there's something to style (hidden with Select
   // and nothing selected, as in the mockup).
   const tool = useToolStore((s) => s.tool);
@@ -50,7 +52,7 @@ export const QuickBar = forwardRef<HTMLDivElement, Props>(function QuickBar(
         <button
           type="button"
           className={styles.quickButton}
-          title="Copy (Ctrl+C)"
+          title={t("common.copy") + " (Ctrl+C)"}
           disabled={busy}
           onClick={onCopy}
         >
@@ -58,12 +60,12 @@ export const QuickBar = forwardRef<HTMLDivElement, Props>(function QuickBar(
             <rect x="8" y="8" width="12" height="12" rx="2" />
             <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" />
           </svg>
-          Copy
+          {t("common.copy")}
         </button>
         <button
           type="button"
           className={`${styles.quickButton} ${styles.quickAccent}`}
-          title="Save (Ctrl+S)"
+          title={t("common.save") + " (Ctrl+S)"}
           disabled={busy}
           onClick={onSave}
         >
@@ -72,14 +74,14 @@ export const QuickBar = forwardRef<HTMLDivElement, Props>(function QuickBar(
             <path d="M8 4v5h7V4" />
             <path d="M8 20v-6h8v6" />
           </svg>
-          Save
+          {t("common.save")}
         </button>
         <span className={styles.quickDivider} />
         <button
           type="button"
           className={styles.quickIcon}
-          aria-label="Open in editor (Ctrl+E)"
-          title="Open in editor (Ctrl+E)"
+          aria-label={t("overlay.open") + " (Ctrl+E)"}
+          title={t("overlay.open") + " (Ctrl+E)"}
           disabled={busy}
           onClick={onOpenEditor}
         >
@@ -92,8 +94,8 @@ export const QuickBar = forwardRef<HTMLDivElement, Props>(function QuickBar(
         <button
           type="button"
           className={styles.quickIcon}
-          aria-label="Settings (Ctrl+,)"
-          title="Settings (Ctrl+,)"
+          aria-label={t("common.settings") + " (Ctrl+,)"}
+          title={t("common.settings") + " (Ctrl+,)"}
           onClick={() => void commands.openSettings()}
         >
           {SETTINGS_ICON}
@@ -101,8 +103,8 @@ export const QuickBar = forwardRef<HTMLDivElement, Props>(function QuickBar(
         <button
           type="button"
           className={styles.quickIcon}
-          aria-label="Exit (Esc)"
-          title="Exit (Esc)"
+          aria-label={t("overlay.exit") + " (Esc)"}
+          title={t("overlay.exit") + " (Esc)"}
           onClick={onExit}
         >
           <svg viewBox="0 0 24 24" aria-hidden>

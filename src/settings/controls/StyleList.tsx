@@ -1,6 +1,7 @@
 // Pieces the style list editors share (arrow heads, PLAN 3W; dash styles,
 // PLAN 3X): a row's move and remove buttons, and its number fields.
 
+import { useTranslation } from "../i18n";
 import { RemoveIcon } from "../icons";
 import styles from "./controls.module.css";
 
@@ -25,13 +26,14 @@ export function RowButtons({
   onMove: (by: number) => void;
   onRemove: () => void;
 }) {
+  const t = useTranslation();
   return (
     <span className={`${styles.fontOrder} ${styles.headButtons}`}>
       <button
         type="button"
         className={styles.orderButton}
-        aria-label={`Move ${name} up`}
-        title="Move up"
+        aria-label={t("settings.style.upLabel", { name })}
+        title={t("settings.style.up")}
         disabled={disabled || index === 0}
         onClick={() => onMove(-1)}
       >
@@ -42,8 +44,8 @@ export function RowButtons({
       <button
         type="button"
         className={styles.orderButton}
-        aria-label={`Move ${name} down`}
-        title="Move down"
+        aria-label={t("settings.style.downLabel", { name })}
+        title={t("settings.style.down")}
         disabled={disabled || index === count - 1}
         onClick={() => onMove(1)}
       >
@@ -54,8 +56,8 @@ export function RowButtons({
       <button
         type="button"
         className={`${styles.orderButton} ${styles.headRemove}`}
-        aria-label={`Remove ${name}`}
-        title={canRemove ? "Remove" : removeTitle}
+        aria-label={t("settings.style.removeLabel", { name })}
+        title={canRemove ? t("common.remove") : removeTitle}
         disabled={disabled || !canRemove}
         onClick={onRemove}
       >

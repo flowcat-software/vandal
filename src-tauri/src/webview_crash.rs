@@ -7,6 +7,7 @@
 //! - anything else (the GPU process, which WebView2 restarts; a renderer not responding, which
 //!   may recover): logged only.
 
+use crate::i18n::tr;
 use tauri::{AppHandle, Manager, WebviewWindow};
 use webview2_com::Microsoft::Web::WebView2::Win32::*;
 use webview2_com::{CallDevToolsProtocolMethodCompletedHandler, ProcessFailedEventHandler};
@@ -14,8 +15,6 @@ use windows::core::{w, Interface, HSTRING};
 use windows::Win32::UI::WindowsAndMessaging::{
     MessageBoxW, MB_ICONERROR, MB_OK, MB_SETFOREGROUND, MB_TOPMOST,
 };
-
-const RELOADED: &str = "A window stopped working and was reloaded. A report was saved.";
 
 /// Watches `window`'s webview for its processes failing.
 pub fn watch(window: &WebviewWindow) {
@@ -71,16 +70,13 @@ fn failed(
                     logln!("[webview] couldn't reload {label}: {e}");
                 }
             }
-            crate::crash::tell(app, RELOADED);
+            crate::crash::tell(app, tr!("crash.reloaded"));
         }
         COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED => {
             // "failed:" marks a crash for the next launch's notification (log.rs).
             logln!("[webview] failed: {what}; closing");
             let product = crate::product_name(app);
-            let text = HSTRING::from(format!(
-                "{product}'s windows stopped working and it has to close. A report was saved; \
-                 the next start shows where."
-            ));
+            let text = HSTRING::from(tr!("crash.closing", product = product));
             // Windows' own message box (nothing of the webview's is left to draw one), here
             // on the main thread: elsewhere, Tauri sometimes closed the dead window and the
             // app before it showed.

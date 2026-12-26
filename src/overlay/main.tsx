@@ -9,7 +9,7 @@ import "./overlay.css";
 import { OverlayApp } from "./OverlayApp";
 
 blockBrowserUi();
-startAppearanceSync();
+startAppearanceSync("overlay");
 // Its errors, and the markup's edits, in the log (PLAN 3V.8).
 startLog("overlay");
 logActions();

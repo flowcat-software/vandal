@@ -8,7 +8,7 @@ import { logActions } from "../markup/actionLog";
 import { EditorApp } from "./EditorApp";
 
 blockBrowserUi();
-startAppearanceSync();
+startAppearanceSync("editor");
 // Its errors, and the markup's edits, in the log (PLAN 3V.8).
 startLog("editor");
 logActions();

@@ -1,3 +1,4 @@
+import { useTranslation } from "../shared/i18n";
 import { useEffect, useRef, useState } from "react";
 import type { Point, StepAnnotation } from "./model/types";
 import { finishStepLabel } from "./stepEditing";
@@ -23,6 +24,7 @@ const FONT_BY_LENGTH = [0.56, 0.56, 0.44, 0.34];
  * leaves the label as it was, and an empty label goes back to counting.
  */
 export function StepLabelEditor({ a, label, scale, offset }: Props) {
+  const t = useTranslation();
   const ref = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState(label);
   // Enter or Esc already finished: the blur that follows must not again.
@@ -44,12 +46,13 @@ export function StepLabelEditor({ a, label, scale, offset }: Props) {
     <input
       ref={ref}
       className={styles.stepLabelEditor}
-      aria-label="Marker label"
+      aria-label={t("step.label")}
       value={draft}
       maxLength={STEP_LABEL_MAX}
       spellCheck={false}
       onChange={(e) => setDraft(e.target.value)}
       onKeyDown={(e) => {
+        if (e.nativeEvent.isComposing) return;
         if (e.key !== "Enter" && e.key !== "Escape") return;
         // Not the host's Enter (done) or Esc ladder.
         e.preventDefault();

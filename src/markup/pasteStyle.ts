@@ -8,6 +8,7 @@
 // colour). A text's background is a fill, and goes as one. Never the text, the shape drawn or the
 // place.
 
+import { t } from "../shared/i18n";
 import { docStore } from "./model/store";
 import type { Annotation, DashPattern } from "./model/types";
 import { dashOf, isDashable } from "./dashStyles";
@@ -185,7 +186,7 @@ export function copyStyle(): boolean {
   const source = doc.annotations.find((a) => a.id === lead);
   if (!source) return false;
   localStorage.setItem(COPIED_KEY, JSON.stringify(source));
-  notify?.("Style copied");
+  notify?.(t("object.styleCopied"));
   return true;
 }
 

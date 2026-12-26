@@ -11,6 +11,7 @@ use windows::Foundation::TypedEventHandler;
 use windows::Win32::System::Com::{CoInitializeEx, COINIT_MULTITHREADED};
 use windows::UI::ViewManagement::{UIColorType, UISettings};
 
+use crate::i18n;
 use crate::settings::ThemeMode;
 use crate::state::AppState;
 
@@ -31,26 +32,28 @@ fn attribute(mode: ThemeMode) -> &'static str {
     }
 }
 
-fn current(app: &AppHandle) -> ThemeMode {
-    app.state::<AppState>()
-        .settings
-        .read()
-        .unwrap()
-        .appearance
-        .theme
-}
-
 /// A new window starts in the current theme: native title bar, and the page's
 /// `data-theme` set before its stylesheet applies.
 pub fn themed<'a>(
     app: &AppHandle,
     builder: WebviewWindowBuilder<'a, Wry, AppHandle>,
 ) -> WebviewWindowBuilder<'a, Wry, AppHandle> {
-    let mode = current(app);
-    // Init scripts also run in documents that have no <html> yet (null
-    // documentElement); those have nothing to theme.
+    let (mode, language) = {
+        let state = app.state::<AppState>();
+        let settings = state.settings.read().unwrap();
+        (settings.appearance.theme, settings.appearance.language)
+    };
+    // The globals are available even when the initial document has no <html>
+    // yet. All three values come from closed enums, never from user input.
     builder.theme(native(mode)).initialization_script(format!(
-        "if (document.documentElement) document.documentElement.dataset.theme = {:?};",
+        "window.__VANDAL_SYSTEM_LANGUAGE__ = {:?};
+         window.__VANDAL_LANGUAGE__ = {:?};
+         if (document.documentElement) {{
+             document.documentElement.lang = window.__VANDAL_LANGUAGE__;
+             document.documentElement.dataset.theme = {:?};
+         }}",
+        i18n::system().tag(),
+        language.resolve().tag(),
         attribute(mode)
     ))
 }
@@ -61,6 +64,26 @@ pub fn apply(app: &AppHandle, mode: ThemeMode) {
     for window in app.webview_windows().values() {
         if let Err(e) = window.set_theme(native(mode)) {
             logln!("[appearance] {}: {e}", window.label());
+        }
+    }
+}
+
+/// Refresh native titles as well as the pages that follow SettingsChanged.
+pub fn refresh_titles(app: &AppHandle) {
+    for (label, window) in app.webview_windows() {
+        let title = if label == crate::settings_window::LABEL {
+            crate::settings_window::title(app)
+        } else if crate::overlay::is_overlay(&label) {
+            i18n::tr!("window.overlay").to_owned()
+        } else if crate::editor::id_from_label(&label)
+            .is_some_and(|id| crate::editor::has_clipboard_title(app, id))
+        {
+            crate::editor::clipboard_title(app)
+        } else {
+            continue;
+        };
+        if let Err(e) = window.set_title(&title) {
+            logln!("[appearance] {label}: {e}");
         }
     }
 }

@@ -11,6 +11,7 @@ const defaults = {
 } as unknown as Settings;
 
 const group: Group = {
+  id: "behavior",
   title: "Behavior",
   items: [
     { id: "a", kind: "toggle", label: "A", path: "editor.shareColor" },
@@ -56,6 +57,7 @@ describe("a group's reset", () => {
 
   it("leaves a tool's style out when it has none by default", () => {
     const g: Group = {
+      id: "styles",
       items: [{ id: "p", kind: "toolStyle", label: "P", tool: "pen", widths: true }],
     };
     const s = structuredClone(defaults);

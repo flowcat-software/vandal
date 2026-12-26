@@ -1,3 +1,4 @@
+import { useTranslation } from "../shared/i18n";
 import { useRef, useState } from "react";
 import { pickScreenColor } from "../shared/ipc";
 import { hexToHsv, hexToRgb, hsvToHex, parseHex, rgbToHex, type Hsv } from "./color";
@@ -17,6 +18,7 @@ interface Props {
  * Controlled and host-agnostic, so Settings can reuse it (2C).
  */
 export function ColorPicker({ value, onChange }: Props) {
+  const t = useTranslation();
   // Kept as HSV so the hue survives dragging through grey, black or white.
   const [hsv, setHsv] = useState<Hsv>(() => hexToHsv(value));
   if (hsvToHex(hsv) !== value && parseHex(value) === value) {
@@ -41,7 +43,7 @@ export function ColorPicker({ value, onChange }: Props) {
         style={{
           background: `linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, ${hue})`,
         }}
-        label="Saturation and brightness"
+        label={t("color.saturation")}
         x={hsv.s}
         y={1 - hsv.v}
         onMove={(x, y) => set({ ...hsv, s: x, v: 1 - (y ?? 0) })}
@@ -51,7 +53,7 @@ export function ColorPicker({ value, onChange }: Props) {
         <Eyedropper onPick={onChange} />
         <Area
           className={styles.hueBar}
-          label="Hue"
+          label={t("color.hue")}
           x={hsv.h / 360}
           onMove={(x) => set({ ...hsv, h: Math.min(x * 360, 359.9) })}
           thumbStyle={{ background: hue }}
@@ -142,13 +144,14 @@ function Area({
 
 /** Hex field: applies as soon as it holds a full color; tidied on blur. */
 function HexField({ value, onChange }: { value: string; onChange: (hex: string) => void }) {
+  const t = useTranslation();
   // What's being typed; null shows the value.
   const [draft, setDraft] = useState<string | null>(null);
 
   return (
     <input
       className={`${styles.colorField} ${styles.hexField}`}
-      aria-label="Hex"
+      aria-label={t("color.hex")}
       value={draft ?? value.toUpperCase()}
       spellCheck={false}
       maxLength={7}
@@ -214,6 +217,7 @@ function NumberField({
  * since WebView2's `EyeDropper` stopped opening.
  */
 function Eyedropper({ onPick }: { onPick: (hex: string) => void }) {
+  const t = useTranslation();
   const pick = async () => {
     // The overlays take the focus: the popover stays open meanwhile.
     setPickingFromScreen(true);
@@ -231,8 +235,8 @@ function Eyedropper({ onPick }: { onPick: (hex: string) => void }) {
     <button
       type="button"
       className={styles.eyedropper}
-      aria-label="Pick a color from the screen"
-      title="Pick a color from the screen"
+      aria-label={t("toolbar.pickColor")}
+      title={t("toolbar.pickColor")}
       onClick={() => void pick()}
     >
       <EyedropperIcon className={styles.filledIcon} />

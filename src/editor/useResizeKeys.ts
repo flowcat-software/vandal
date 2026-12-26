@@ -21,7 +21,7 @@ export function useResizeKeys(active?: () => boolean): void {
   });
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (activeRef.current && !activeRef.current()) return;
+      if (e.isComposing || (activeRef.current && !activeRef.current())) return;
       // As Photoshop's Image Size and Affinity's Resize Document.
       if (e.ctrlKey && e.altKey && !e.shiftKey && e.code === "KeyI") {
         e.preventDefault();

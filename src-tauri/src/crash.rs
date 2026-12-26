@@ -6,6 +6,7 @@
 //! the installer), the stack names its functions. The names the log keeps out are blanked in it
 //! too.
 
+use crate::i18n::tr;
 use std::fs::{self, File};
 use std::os::windows::io::AsRawHandle;
 use std::path::Path;
@@ -252,10 +253,10 @@ fn blank_names(path: &Path) {
 pub fn tell(app: &AppHandle, text: &str) {
     let product = crate::product_name(app);
     let toast = Toast::new(&crate::output::app_id(app))
-        .title(&format!("{product} hit a problem"))
+        .title(&tr!("crash.title", product = product))
         .text1(text)
-        .add_button("Show report", "report")
-        .add_button("Report a bug", "issue")
+        .add_button(tr!("crash.showReport"), "report")
+        .add_button(tr!("crash.reportBug"), "issue")
         .on_activated(|action| {
             match action.as_deref() {
                 Some("issue") => crate::commands::open_issues(),

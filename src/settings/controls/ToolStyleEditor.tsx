@@ -1,5 +1,6 @@
 import { DEFAULT_STYLE_CONFIG } from "../../markup/styles";
 import type { NumberPicker, StyleSettings } from "../../shared/ipc";
+import { useTranslation, type Translate } from "../i18n";
 import type { ToolStyleItem } from "../schema";
 import { useSettingsStore } from "../store";
 import { DashStylesList } from "./DashStylesEditor";
@@ -13,10 +14,11 @@ import styles from "./controls.module.css";
 type ToolStyles = StyleSettings["tools"][string];
 
 /** A tool's own way of showing colors (PLAN 3D.16), with its switch on. */
-const COLOR_CONTROLS = [
-  { value: "swatches", label: "Swatches" },
-  { value: "dropdown", label: "Dropdown" },
-] as const;
+const colorControls = (t: Translate) =>
+  [
+    { value: "swatches", label: t("settings.picker.swatches") },
+    { value: "dropdown", label: t("settings.picker.dropdown") },
+  ] as const;
 
 /**
  * Overrides switched off this session, by tool: switching back on brings
@@ -31,6 +33,7 @@ const setAside = new Map<string, Partial<ToolStyles>>();
  * for tools with dashed strokes, the shared line styles or its own (PLAN 3X).
  */
 export function ToolStyleSetting({ item, id, disabled }: ControlProps<ToolStyleItem>) {
+  const t = useTranslation();
   const settings = useSettingsStore((s) => s.settings!);
   const set = useSettingsStore((s) => s.set);
   const tools = settings.styles.tools;
@@ -92,21 +95,21 @@ export function ToolStyleSetting({ item, id, disabled }: ControlProps<ToolStyleI
     <div className={styles.overrides} id={id}>
       <div className={styles.override}>
         <label className={styles.overrideSwitch}>
-          <span className={styles.overrideLabel}>Custom color controls</span>
+          <span className={styles.overrideLabel}>{t("settings.toolStyle.customControls")}</span>
           <Switch
             checked={!!own.colorControl}
             disabled={disabled}
-            label={`${item.label}: custom color controls`}
+            label={t("settings.toolStyle.controlsLabel", { tool: item.label })}
             onChange={switchColorControl}
           />
         </label>
         {own.colorControl && (
           <div className={styles.overridePanel}>
             <div className={styles.valueList}>
-              <span className={styles.help}>Show colors as</span>
+              <span className={styles.help}>{t("settings.picker.label")}</span>
               <Segmented
-                label={`${item.label}: show colors as`}
-                options={COLOR_CONTROLS}
+                label={t("settings.toolStyle.displayLabel", { tool: item.label })}
+                options={colorControls(t)}
                 value={own.colorControl}
                 disabled={disabled}
                 onChange={(colorControl) => update({ colorControl })}
@@ -117,11 +120,11 @@ export function ToolStyleSetting({ item, id, disabled }: ControlProps<ToolStyleI
       </div>
       <div className={styles.override}>
         <label className={styles.overrideSwitch}>
-          <span className={styles.overrideLabel}>Custom colors</span>
+          <span className={styles.overrideLabel}>{t("settings.toolStyle.customColors")}</span>
           <Switch
             checked={!!own.palette}
             disabled={disabled}
-            label={`${item.label}: custom colors`}
+            label={t("settings.toolStyle.colorsLabel", { tool: item.label })}
             onChange={switchPalette}
           />
         </label>
@@ -129,7 +132,7 @@ export function ToolStyleSetting({ item, id, disabled }: ControlProps<ToolStyleI
           <div className={styles.overridePanel}>
             <PaletteEditor
               colors={own.palette}
-              label={`${item.label} colors`}
+              label={t("settings.toolStyle.colors", { tool: item.label })}
               disabled={disabled}
               onChange={(palette) => update({ palette })}
             />
@@ -139,11 +142,11 @@ export function ToolStyleSetting({ item, id, disabled }: ControlProps<ToolStyleI
       {item.widths && (
         <div className={styles.override}>
           <label className={styles.overrideSwitch}>
-            <span className={styles.overrideLabel}>Custom line widths</span>
+            <span className={styles.overrideLabel}>{t("settings.toolStyle.customWidths")}</span>
             <Switch
               checked={!!own.width}
               disabled={disabled}
-              label={`${item.label}: custom line widths`}
+              label={t("settings.toolStyle.widthsLabel", { tool: item.label })}
               onChange={switchWidth}
             />
           </label>
@@ -151,7 +154,7 @@ export function ToolStyleSetting({ item, id, disabled }: ControlProps<ToolStyleI
             <div className={styles.overridePanel}>
               <NumberPickerEditor
                 picker={own.width}
-                label={`${item.label} width`}
+                label={t("settings.toolStyle.width", { tool: item.label })}
                 unit="px"
                 lines
                 disabled={disabled}
@@ -164,11 +167,11 @@ export function ToolStyleSetting({ item, id, disabled }: ControlProps<ToolStyleI
       {item.dashes && (
         <div className={styles.override}>
           <label className={styles.overrideSwitch}>
-            <span className={styles.overrideLabel}>Custom line styles</span>
+            <span className={styles.overrideLabel}>{t("settings.toolStyle.customLines")}</span>
             <Switch
               checked={!!own.dashes}
               disabled={disabled}
-              label={`${item.label}: custom line styles`}
+              label={t("settings.toolStyle.linesLabel", { tool: item.label })}
               onChange={switchDashes}
             />
           </label>

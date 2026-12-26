@@ -3,6 +3,7 @@
 // its look at any width; a dash of 1 is a dot (the ends are round). A mark
 // keeps a copy of its pattern, so editing a style never changes marks drawn.
 
+import type { Translate } from "../shared/i18n";
 import type { DashStyleSetting } from "../shared/ipc";
 import type { Annotation, DashPattern } from "./model/types";
 import type { ToolId } from "./toolStore";
@@ -16,6 +17,22 @@ export const DEFAULT_DASH_STYLES: DashStyle[] = [
   { label: "Dotted", dash: 1, gap: 1.5 },
   { label: "Long dash", dash: 6, gap: 3 },
 ];
+
+/** Display factory labels in the UI language without renaming saved styles. */
+export function dashStyleLabel(style: DashStyle, t: Translate): string {
+  switch (style.label) {
+    case "Dashed":
+      return t("style.dashed");
+    case "Dotted":
+      return t("style.dotted");
+    case "Long dash":
+      return t("style.longDash");
+    default: {
+      const number = /^Style ([1-9]|10)$/.exec(style.label)?.[1];
+      return number ? t("style.number", { number }) : style.label;
+    }
+  }
+}
 
 /** Limits (`styles.rs` keeps the setting within them). */
 export const DASH_LENGTH = { min: 1, max: 20 };

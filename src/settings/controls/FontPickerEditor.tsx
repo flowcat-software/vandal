@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } fr
 import { FontPickerControl } from "../../markup/FontPickerControl";
 import { DEFAULT_FONT } from "../../markup/styles";
 import { commands, type StyleSettings } from "../../shared/ipc";
+import { useTranslation, type Translate } from "../i18n";
 import { availableFonts, MAX_STEPPED_FONTS, missingFonts } from "../fontSpec";
 import { dropIndex, moveItem } from "../paletteSpec";
 import type { FontPickerItem } from "../schema";
@@ -13,22 +14,14 @@ import styles from "./controls.module.css";
 
 type FontPicker = StyleSettings["font"];
 
-const SOURCES = [
-  { value: "system", label: "All installed fonts" },
-  { value: "custom", label: "Custom list" },
-] as const;
-
 /** The step markers' fonts can also follow the text tool's. */
-const STEP_SOURCES = [
-  { value: "system", label: "All installed fonts" },
-  { value: "text", label: "Same as Text tool" },
-  { value: "custom", label: "Custom list" },
-] as const;
-
-const CONTROLS = [
-  { value: "dropdown", label: "Dropdown" },
-  { value: "stepped", label: "Stepped slider" },
-] as const;
+function fontSources(t: Translate, step: boolean) {
+  return [
+    { value: "system", label: t("settings.fonts.all") },
+    ...(step ? [{ value: "text" as const, label: t("settings.fonts.likeText") }] : []),
+    { value: "custom", label: t("settings.fonts.custom") },
+  ] as const;
+}
 
 /**
  * A tool's fonts (PLAN 2C.3): every installed font, or the user's own list
@@ -36,6 +29,7 @@ const CONTROLS = [
  * markers' can instead follow the text tool's (PLAN 3D.13).
  */
 export function FontPickerSetting({ item, id, disabled }: ControlProps<FontPickerItem>) {
+  const t = useTranslation();
   const styleSettings = useSettingsStore((s) => s.settings!.styles);
   const picker = item.path === "styles.stepFont" ? styleSettings.stepFont : styleSettings.font;
   const set = useSettingsStore((s) => s.set);
@@ -62,8 +56,8 @@ export function FontPickerSetting({ item, id, disabled }: ControlProps<FontPicke
     <div className={styles.controlGroup}>
       <Segmented
         id={id}
-        label={`${item.label}: which fonts`}
-        options={item.path === "styles.stepFont" ? STEP_SOURCES : SOURCES}
+        label={t("settings.fonts.source", { label: item.label })}
+        options={fontSources(t, item.path === "styles.stepFont")}
         value={picker.source}
         disabled={disabled}
         onChange={(source) =>
@@ -75,9 +69,7 @@ export function FontPickerSetting({ item, id, disabled }: ControlProps<FontPicke
           })
         }
       />
-      {followsText && (
-        <p className={styles.help}>The fonts and control chosen for the Text tool.</p>
-      )}
+      {followsText && <p className={styles.help}>{t("settings.fonts.linked")}</p>}
       {picker.source === "custom" && (
         <FontListEditor
           installed={installed}
@@ -88,10 +80,13 @@ export function FontPickerSetting({ item, id, disabled }: ControlProps<FontPicke
       )}
       {!followsText && (
         <div className={styles.valueList}>
-          <span className={styles.help}>Show as</span>
+          <span className={styles.help}>{t("settings.fonts.display")}</span>
           <Segmented
-            label={`${item.label}: control`}
-            options={CONTROLS}
+            label={t("settings.picker.control", { label: item.label })}
+            options={[
+              { value: "dropdown", label: t("settings.picker.dropdown") },
+              { value: "stepped", label: t("settings.picker.stepped") },
+            ]}
             value={picker.control}
             disabled={disabled}
             onChange={(control) => update({ ...picker, control })}
@@ -99,14 +94,11 @@ export function FontPickerSetting({ item, id, disabled }: ControlProps<FontPicke
         </div>
       )}
       {steppedFallback && (
-        <p className={styles.help}>
-          The stepped slider needs your own list of {MAX_STEPPED_FONTS} fonts or fewer; until then
-          the dropdown is shown.
-        </p>
+        <p className={styles.help}>{t("settings.fonts.steppedHelp", { max: MAX_STEPPED_FONTS })}</p>
       )}
       {/* The options bar's context, which the editor's pickers are styled for. */}
       <div className={`${styles.pickerPreview} ${markup.options}`}>
-        <span className={styles.help}>Preview</span>
+        <span className={styles.help}>{t("settings.picker.preview")}</span>
         <FontPickerControl
           picker={shown}
           fonts={offered}
@@ -146,6 +138,7 @@ function FontListEditor({
   disabled?: boolean;
   onChange: (fonts: string[]) => void;
 }) {
+  const t = useTranslation();
   const [query, setQuery] = useState("");
   const [left, setLeft] = useState<string | null>(null);
   const [right, setRight] = useState<number | null>(null);
@@ -245,8 +238,8 @@ function FontListEditor({
         <input
           className={styles.input}
           value={query}
-          placeholder="Search installed fonts"
-          aria-label="Search installed fonts"
+          placeholder={t("settings.fonts.search")}
+          aria-label={t("settings.fonts.search")}
           spellCheck={false}
           disabled={disabled}
           onChange={(e) => setQuery(e.target.value)}
@@ -254,7 +247,7 @@ function FontListEditor({
         <ul
           className={styles.fontListBox}
           role="listbox"
-          aria-label="Installed fonts"
+          aria-label={t("settings.fonts.installed")}
           tabIndex={0}
           onKeyDown={onLeftKey}
         >
@@ -273,7 +266,7 @@ function FontListEditor({
           ))}
           {available.length === 0 && (
             <li className={styles.fontEmpty}>
-              {installed.length ? "No other fonts match." : "Loading fonts…"}
+              {installed.length ? t("settings.fonts.empty") : t("settings.fonts.loading")}
             </li>
           )}
         </ul>
@@ -285,27 +278,29 @@ function FontListEditor({
           disabled={disabled || !left || !available.includes(left)}
           onClick={() => add(left)}
         >
-          Add →
+          {t("settings.fonts.add")}
         </button>
         <button
           type="button"
           className={styles.button}
           disabled={disabled || selected === null || fonts.length === 1}
-          title={fonts.length === 1 ? "The list needs at least one font" : undefined}
+          title={fonts.length === 1 ? t("settings.fonts.minimum") : undefined}
           onClick={() => remove(selected)}
         >
-          ← Remove
+          {t("settings.fonts.remove")}
         </button>
       </div>
       <div className={styles.fontColumn}>
         <div className={styles.fontListHead}>
-          <span className={styles.help}>My fonts ({fonts.length}) · the first is the default</span>
+          <span className={styles.help}>
+            {t("settings.fonts.heading", { count: fonts.length })}
+          </span>
           <span className={styles.fontOrder}>
             <button
               type="button"
               className={styles.orderButton}
-              aria-label="Move up (Alt+↑)"
-              title="Move up (Alt+↑)"
+              aria-label={t("settings.fonts.up")}
+              title={t("settings.fonts.up")}
               disabled={disabled || selected === null || selected === 0}
               onClick={() => move(selected, -1)}
             >
@@ -316,8 +311,8 @@ function FontListEditor({
             <button
               type="button"
               className={styles.orderButton}
-              aria-label="Move down (Alt+↓)"
-              title="Move down (Alt+↓)"
+              aria-label={t("settings.fonts.down")}
+              title={t("settings.fonts.down")}
               disabled={disabled || selected === null || selected === fonts.length - 1}
               onClick={() => move(selected, 1)}
             >
@@ -331,7 +326,7 @@ function FontListEditor({
           ref={listRef}
           className={styles.fontListBox}
           role="listbox"
-          aria-label="My fonts"
+          aria-label={t("settings.fonts.mine")}
           tabIndex={0}
           onKeyDown={onRightKey}
         >
@@ -354,7 +349,9 @@ function FontListEditor({
             >
               <span className={styles.fontSlot}>{i < MAX_STEPPED_FONTS ? (i + 1) % 10 : ""}</span>
               {f}
-              {missing.includes(f) && <span className={styles.fontMissing}>not installed</span>}
+              {missing.includes(f) && (
+                <span className={styles.fontMissing}>{t("settings.fonts.missing")}</span>
+              )}
             </li>
           ))}
         </ul>

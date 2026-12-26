@@ -24,6 +24,7 @@ use windows::Win32::System::Com::{
 use windows::Win32::System::Variant::{VARIANT, VT_R4};
 
 use crate::compose::RgbaImage;
+use crate::i18n::tr;
 use crate::output;
 
 /// JPEG quality for saves over a JPEG (WIC's 0–1 scale).
@@ -54,10 +55,10 @@ impl FileFormat {
     /// Save-dialog filter: a name and its extensions (the first is the default).
     pub fn filter(self) -> (&'static str, &'static [&'static str]) {
         match self {
-            Self::Png => ("PNG image", &["png"]),
-            Self::Jpeg => ("JPEG image", &["jpg", "jpeg"]),
-            Self::Bmp => ("BMP image", &["bmp"]),
-            Self::Tiff => ("TIFF image", &["tif", "tiff"]),
+            Self::Png => (tr!("dialog.png"), &["png"]),
+            Self::Jpeg => (tr!("dialog.jpeg"), &["jpg", "jpeg"]),
+            Self::Bmp => (tr!("dialog.bmp"), &["bmp"]),
+            Self::Tiff => (tr!("dialog.tiff"), &["tif", "tiff"]),
         }
     }
 
@@ -89,7 +90,7 @@ pub fn write_file(image: &RgbaImage, path: &Path, format: FileFormat) -> Result<
     };
     if let Err(e) = written.and_then(|_| std::fs::rename(&temp, path).map_err(|e| e.to_string())) {
         let _ = std::fs::remove_file(&temp);
-        return Err(format!("Couldn't save {}: {e}", path.display()));
+        return Err(tr!("file.saveFailed", path = path.display(), error = e));
     }
     logln!(
         "[encode] {format:?} {}×{} → {} in {:.1}ms",

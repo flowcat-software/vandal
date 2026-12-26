@@ -5,6 +5,7 @@
 // as it is, tagged so a paste can tell it from other text; a start on the
 // saved project files in ideas.md.
 
+import { t } from "../shared/i18n";
 import {
   DOC_VERSION,
   type Annotation,
@@ -60,25 +61,28 @@ export function readMarkup(text: string): ReadMarkup {
   try {
     data = JSON.parse(text);
   } catch {
-    return { ok: false, reason: "the clipboard has no Vandal marks" };
+    return { ok: false, reason: t("editor.noMarks") };
   }
   if (!isObject(data) || data.kind !== MARKUP_KIND) {
-    return { ok: false, reason: "the clipboard has no Vandal marks" };
+    return { ok: false, reason: t("editor.noMarks") };
   }
   if (data.version !== DOC_VERSION) {
-    return { ok: false, reason: `it's version ${String(data.version)}, not ${DOC_VERSION}` };
+    return {
+      ok: false,
+      reason: t("editor.incompatible", { version: String(data.version), expected: DOC_VERSION }),
+    };
   }
   const { source, crop, annotations } = data;
   if (!isSize(source) || !isRect(crop) || !Array.isArray(annotations)) {
-    return { ok: false, reason: "it's not complete" };
+    return { ok: false, reason: t("editor.incomplete") };
   }
   const ids = new Set<string>();
   for (const a of annotations as unknown[]) {
     if (!isObject(a) || typeof a.id !== "string" || ids.has(a.id)) {
-      return { ok: false, reason: "an annotation has no id, or a repeated one" };
+      return { ok: false, reason: t("editor.invalidId") };
     }
     if (typeof a.kind !== "string" || !Object.prototype.hasOwnProperty.call(KINDS, a.kind)) {
-      return { ok: false, reason: `unknown annotation kind "${String(a.kind)}"` };
+      return { ok: false, reason: t("editor.invalidKind", { kind: String(a.kind) }) };
     }
     ids.add(a.id);
   }

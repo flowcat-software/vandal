@@ -1,3 +1,4 @@
+import { useTranslation } from "../shared/i18n";
 import { hint } from "../markup/HintLine";
 import { keySuffix } from "../markup/shortcuts";
 import { useStyleConfig } from "../markup/styles";
@@ -12,8 +13,9 @@ const CRISP = { strokeWidth: 1, strokeLinecap: "butt", strokeLinejoin: "miter" }
  * it's on, as Crop's. Its controls are in the options bar (ResizeOptions).
  */
 export function ResizeButton({ disabled }: { disabled: boolean }) {
+  const t = useTranslation();
   const active = useResizeStore((s) => s.active);
-  const label = `Resize image${keySuffix(useStyleConfig((s) => s.shortcuts.resize))}`;
+  const label = t("tool.resize") + keySuffix(useStyleConfig((s) => s.shortcuts.resize));
   return (
     <button
       type="button"

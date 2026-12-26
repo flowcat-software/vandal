@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { SHORTCUT_NAMES, comboOf, type ShortcutId } from "../../markup/shortcuts";
+import { shortcutName, comboOf, type ShortcutId } from "../../markup/shortcuts";
 import { commands } from "../../shared/ipc";
+import { useTranslation } from "../i18n";
 import { isModifier, modsLabel, modsOf } from "../hotkeyNames";
 import type { ShortcutItem } from "../schema";
 import { useSettingsStore } from "../store";
@@ -8,10 +9,6 @@ import { ConfirmDialog } from "./ConfirmDialog";
 import { useRecording } from "./HotkeyField";
 import type { ControlProps } from "./index";
 import styles from "./controls.module.css";
-
-// Windows usually takes Win+letter first (Win+E opens Explorer), so the
-// window may only see it leave.
-const WIN = "Win is kept for shortcuts that work anywhere in Windows.";
 
 /** A shortcut another action has, waiting for the user to say it can move. */
 interface Taken {
@@ -27,6 +24,7 @@ interface Taken {
  * moved only after asking, and that action is left without one.
  */
 export function ShortcutField({ item, id, disabled }: ControlProps<ShortcutItem>) {
+  const t = useTranslation();
   const shortcuts = useSettingsStore((s) => s.settings!.shortcuts);
   const value = shortcuts[item.shortcut];
   const path = `shortcuts.${item.shortcut}` as const;
@@ -89,11 +87,11 @@ export function ShortcutField({ item, id, disabled }: ControlProps<ShortcutItem>
       const mods = modsOf(e);
       if (isModifier(e.code)) return hold(modsLabel(mods));
       if (e.code === "Escape" && !modsLabel(mods)) return finish(null);
-      if (mods.win) return finish({ error: WIN });
+      if (mods.win) return finish({ error: t("settings.shortcut.winReserved") });
       if (/^(Digit|Numpad)\d$/.test(e.code))
-        return finish({ error: "Number keys pick sizes, colors and fonts." });
+        return finish({ error: t("settings.shortcut.numbers") });
       const combo = comboOf(e);
-      finish(combo ?? { error: "Use a letter, alone or with Ctrl, Alt or Shift." });
+      finish(combo ?? { error: t("settings.shortcut.letter") });
     };
     const onKeyUp = (e: KeyboardEvent) => {
       e.preventDefault();
@@ -105,11 +103,9 @@ export function ShortcutField({ item, id, disabled }: ControlProps<ShortcutItem>
     const onBlur = () => {
       const took = heldNow;
       finish(null);
-      if (took.includes("Win")) setError(WIN);
+      if (took.includes("Win")) setError(t("settings.shortcut.winReserved"));
       else if (took) {
-        setError(
-          `Windows or another app already uses that ${took}+… shortcut and took the keys. Pick another one.`,
-        );
+        setError(t("settings.shortcut.unavailable", { keys: took }));
       }
     };
     window.addEventListener("keydown", onKeyDown, true);
@@ -122,13 +118,13 @@ export function ShortcutField({ item, id, disabled }: ControlProps<ShortcutItem>
     };
     // `set` only reads `latest`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [recording, item.shortcut]);
+  }, [recording, item.shortcut, t]);
 
   const busy = disabled || (recordingPath !== null && !recording) || taken !== null;
   const keys = recording ? (held ? held.split("+") : []) : (value?.split("+") ?? []);
   return (
     <div className={`${styles.stack} ${styles.shortcutField}`}>
-      <div className={styles.hotkeyRow}>
+      <div className={styles.hotkeyRow} role="group" aria-label={item.label}>
         <div
           id={id}
           ref={boxRef}
@@ -143,41 +139,49 @@ export function ShortcutField({ item, id, disabled }: ControlProps<ShortcutItem>
             </kbd>
           ))}
           {recording ? (
-            <span className={styles.hotkeyPrompt}>{held ? "+ …" : "Press a key…"}</span>
+            <span className={styles.hotkeyPrompt}>
+              {held ? "+ …" : t("settings.shortcut.recordKey")}
+            </span>
           ) : (
-            !value && <span className={styles.hotkeyPrompt}>Not set</span>
+            !value && <span className={styles.hotkeyPrompt}>{t("settings.shortcut.unset")}</span>
           )}
         </div>
         <button
           type="button"
           className={styles.button}
+          aria-label={t(
+            recording ? "settings.shortcut.cancelLabel" : "settings.shortcut.changeLabel",
+            { name: item.label },
+          )}
           disabled={busy && !recording}
           onClick={() => {
             setError(null);
             useRecording.setState({ path: recording ? null : path });
           }}
         >
-          {recording ? "Cancel" : "Change"}
+          {recording ? t("common.cancel") : t("settings.shortcut.change")}
         </button>
         {!recording && value && (
           <button
             type="button"
             className={styles.button}
+            aria-label={t("settings.shortcut.clearLabel", { name: item.label })}
             disabled={busy}
             onClick={() => {
               setError(null);
               void set(null);
             }}
           >
-            Clear
+            {t("settings.clear")}
           </button>
         )}
         {!recording && initial !== undefined && value !== initial && (
           <button
             type="button"
             className={styles.button}
+            aria-label={t("settings.shortcut.resetLabel", { name: item.label })}
             disabled={busy}
-            title={initial ? `Back to ${initial}` : undefined}
+            title={initial ? t("settings.shortcut.restore", { key: initial }) : undefined}
             onClick={() => {
               setError(null);
               const from = (Object.keys(shortcuts) as ShortcutId[]).find(
@@ -187,19 +191,18 @@ export function ShortcutField({ item, id, disabled }: ControlProps<ShortcutItem>
               else void set(initial);
             }}
           >
-            Reset
+            {t("common.reset")}
           </button>
         )}
       </div>
-      {recording && (
-        <p className={styles.help}>
-          Press a letter, alone or with Ctrl, Alt or Shift. Esc cancels.
-        </p>
-      )}
+      {recording && <p className={styles.help}>{t("settings.shortcut.markupHint")}</p>}
       {taken && (
         <ConfirmDialog
-          title={`Use ${taken.combo} for ${SHORTCUT_NAMES[item.shortcut]}?`}
-          confirm="Use it"
+          title={t("settings.shortcut.replaceTitle", {
+            combo: taken.combo,
+            action: shortcutName(item.shortcut, t),
+          })}
+          confirm={t("settings.shortcut.replace")}
           onConfirm={() => {
             void set(taken.combo, taken.from);
             setTaken(null);
@@ -207,8 +210,10 @@ export function ShortcutField({ item, id, disabled }: ControlProps<ShortcutItem>
           onCancel={() => setTaken(null)}
         >
           <p>
-            {taken.combo} is the shortcut for {SHORTCUT_NAMES[taken.from]}. Using it here leaves{" "}
-            {SHORTCUT_NAMES[taken.from]} without a shortcut.
+            {t("settings.shortcut.replaceBody", {
+              combo: taken.combo,
+              action: shortcutName(taken.from, t),
+            })}
           </p>
         </ConfirmDialog>
       )}

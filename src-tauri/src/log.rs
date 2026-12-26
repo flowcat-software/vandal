@@ -17,6 +17,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, MutexGuard, OnceLock};
 use std::time::Instant;
 
+use crate::i18n::tr;
 use crate::scrub;
 
 /// Runs whose logs are kept: `vandal.log`, then `vandal.1.log` (the run before) and on.
@@ -55,9 +56,8 @@ static START: OnceLock<Instant> = OnceLock::new();
 /// Settings › About › Debugging › Keep a log; on until the settings say otherwise.
 static ENABLED: AtomicBool = AtomicBool::new(true);
 /// What a notification says once the app is up: the last run crashed.
-static NOTICE: Mutex<Option<String>> = Mutex::new(None);
+static NOTICE: Mutex<Option<&'static str>> = Mutex::new(None);
 
-const CRASHED: &str = "Vandal closed unexpectedly last time. A report was saved.";
 static DIR: OnceLock<PathBuf> = OnceLock::new();
 
 fn lock() -> MutexGuard<'static, Log> {
@@ -127,7 +127,7 @@ pub fn open(product: &str) {
     rotate(dir);
     if fs::read(dir.join("vandal.1.log")).is_ok_and(|text| crashed(&String::from_utf8_lossy(&text)))
     {
-        set_notice(CRASHED);
+        set_notice("crash.lastRun");
     }
     crate::crash::prune(dir);
     let mut file = match File::create(dir.join("vandal.log")) {
@@ -313,10 +313,7 @@ pub fn clear() -> Result<(), String> {
     if failed.is_empty() {
         Ok(())
     } else {
-        Err(format!(
-            "Some files couldn't be deleted ({}).",
-            failed.join("; ")
-        ))
+        Err(tr!("log.clearFailed", errors = failed.join("; ")))
     }
 }
 
@@ -368,17 +365,15 @@ fn crashed(log: &str) -> bool {
 }
 
 /// Sets the notice shown once the app is up (the newest wins).
-pub fn set_notice(text: &str) {
-    *NOTICE.lock().unwrap_or_else(|p| p.into_inner()) = Some(text.to_string());
+pub fn set_notice(key: &'static str) {
+    *NOTICE.lock().unwrap_or_else(|p| p.into_inner()) = Some(key);
 }
 
 /// The notice, once.
-pub fn take_notice() -> Option<String> {
-    let notice = NOTICE.lock().unwrap_or_else(|p| p.into_inner()).take();
-    if let Some(text) = &notice {
-        logln!("[log] notified: {text}");
-    }
-    notice
+pub fn take_notice() -> Option<&'static str> {
+    let key = NOTICE.lock().unwrap_or_else(|p| p.into_inner()).take()?;
+    logln!("[log] notified: {}", crate::i18n::Locale::English.text(key));
+    Some(tr!(key))
 }
 
 #[cfg(test)]

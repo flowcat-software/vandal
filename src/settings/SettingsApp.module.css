@@ -227,6 +227,13 @@
 
 .row {
   align-items: center;
+  flex-wrap: wrap;
+  row-gap: 10px;
+}
+
+/* Leave room for the label in either language. A wide control can move below it. */
+.row .rowText {
+  flex-basis: 120px;
 }
 
 .rowStacked {
@@ -309,6 +316,7 @@
 
 .control {
   flex-shrink: 0;
+  max-width: 100%;
 }
 
 .rowStacked .control {

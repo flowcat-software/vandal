@@ -3,6 +3,7 @@
 // editor from sending anything it would have to throw away.
 
 import type { NumberPicker } from "../shared/ipc";
+import { t } from "./i18n";
 
 export const MAX_VALUES = 10;
 
@@ -68,7 +69,7 @@ export function nextValue(values: readonly number[]): number {
 
 /** Why a slider range can't be saved, if it can't. */
 export function rangeError(min: number | null, max: number | null): string | null {
-  if (min === null || max === null) return "Enter numbers above 0.";
-  if (max <= min) return "The largest value must be above the smallest.";
+  if (min === null || max === null) return t("settings.picker.positive");
+  if (max <= min) return t("settings.picker.order");
   return null;
 }

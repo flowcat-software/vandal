@@ -1,3 +1,4 @@
+import { useTranslation, type MessageKey } from "../shared/i18n";
 import { ColorControls } from "./ColorControls";
 import { hint } from "./HintLine";
 import { useRef, type ReactNode } from "react";
@@ -16,8 +17,8 @@ import {
   type SpotlightShape,
   type TextAlign,
 } from "./model/types";
-import { matchingDash, svgDash, type DashStyle } from "./dashStyles";
-import { headIcon, matchingStyle } from "./headStyles";
+import { dashStyleLabel, matchingDash, svgDash, type DashStyle } from "./dashStyles";
+import { headStyleLabel, headIcon, matchingStyle } from "./headStyles";
 import { NumberPickerControl } from "./NumberPickerControl";
 import {
   BLOCK_SIZE_ICON,
@@ -50,22 +51,22 @@ import { useHeldKeys } from "./useHeldKeys";
 import { useLineStarts } from "./useLineStarts";
 import styles from "./options.module.css";
 
-const ALIGNS: { id: TextAlign; label: string; path: string }[] = [
-  { id: "left", label: "Align left", path: "M4 6h16M4 10h10M4 14h16M4 18h10" },
-  { id: "center", label: "Align center", path: "M4 6h16M7 10h10M4 14h16M7 18h10" },
-  { id: "right", label: "Align right", path: "M4 6h16M10 10h10M4 14h16M10 18h10" },
+const ALIGNS: { id: TextAlign; label: MessageKey; path: string }[] = [
+  { id: "left", label: "options.alignLeft", path: "M4 6h16M4 10h10M4 14h16M4 18h10" },
+  { id: "center", label: "options.alignCenter", path: "M4 6h16M7 10h10M4 14h16M7 18h10" },
+  { id: "right", label: "options.alignRight", path: "M4 6h16M10 10h10M4 14h16M10 18h10" },
 ];
 
-const FILLS: { id: ShapeFill; label: string; icon: ReactNode }[] = [
-  { id: "none", label: "Border", icon: <rect x="4" y="6" width="16" height="12" rx="1" /> },
+const FILLS: { id: ShapeFill; label: MessageKey; icon: ReactNode }[] = [
+  { id: "none", label: "options.border", icon: <rect x="4" y="6" width="16" height="12" rx="1" /> },
   {
     id: "solid",
-    label: "Filled",
+    label: "options.filled",
     icon: <rect x="4" y="6" width="16" height="12" rx="1" className={styles.solid} />,
   },
   {
     id: "both",
-    label: "Border and fill",
+    label: "options.borderFill",
     icon: (
       <>
         <rect x="4" y="6" width="16" height="12" rx="1" className={styles.tint} />
@@ -75,15 +76,15 @@ const FILLS: { id: ShapeFill; label: string; icon: ReactNode }[] = [
   },
 ];
 
-const REDACT_MODES: { id: RedactMode; label: string; icon: ReactNode }[] = [
+const REDACT_MODES: { id: RedactMode; label: MessageKey; icon: ReactNode }[] = [
   {
     id: "solid",
-    label: "Solid",
+    label: "redact.solid",
     icon: <rect x="4" y="4" width="16" height="16" className={styles.solid} />,
   },
   {
     id: "pixelate",
-    label: "Pixelate",
+    label: "redact.pixelate",
     icon: (
       <>
         <path
@@ -96,7 +97,7 @@ const REDACT_MODES: { id: RedactMode; label: string; icon: ReactNode }[] = [
   },
   {
     id: "blur",
-    label: "Blur",
+    label: "redact.blur",
     icon: (
       <>
         <circle cx="12" cy="12" r="8" className={styles.tint} />
@@ -106,17 +107,17 @@ const REDACT_MODES: { id: RedactMode; label: string; icon: ReactNode }[] = [
   },
 ];
 
-const SPOTLIGHT_SHAPES: { id: SpotlightShape; label: string; icon: ReactNode }[] = [
-  { id: "rect", label: "Rectangle", icon: <rect x="4" y="6" width="16" height="12" rx="1" /> },
-  { id: "ellipse", label: "Ellipse", icon: <ellipse cx="12" cy="12" rx="8" ry="6" /> },
+const SPOTLIGHT_SHAPES: { id: SpotlightShape; label: MessageKey; icon: ReactNode }[] = [
+  { id: "rect", label: "tool.rect", icon: <rect x="4" y="6" width="16" height="12" rx="1" /> },
+  { id: "ellipse", label: "tool.ellipse", icon: <ellipse cx="12" cy="12" rx="8" ry="6" /> },
 ];
 
 /** A callout's shapes (PLAN 3E.3, 3E.11). */
 // Each with its pointer down to the right (Richard's mockup); the text is left off.
-const CALLOUT_SHAPES: { id: CalloutShape; label: string; icon: ReactNode }[] = [
+const CALLOUT_SHAPES: { id: CalloutShape; label: MessageKey; icon: ReactNode }[] = [
   {
     id: "outline",
-    label: "Outlined box",
+    label: "options.outlinedBox",
     icon: (
       <>
         <rect x="2.5" y="3" width="12" height="8" rx="2" />
@@ -126,7 +127,7 @@ const CALLOUT_SHAPES: { id: CalloutShape; label: string; icon: ReactNode }[] = [
   },
   {
     id: "box",
-    label: "Filled box",
+    label: "options.filledBox",
     icon: (
       <>
         <rect x="2.5" y="3" width="12" height="8" rx="2" className={styles.solid} />
@@ -136,17 +137,17 @@ const CALLOUT_SHAPES: { id: CalloutShape; label: string; icon: ReactNode }[] = [
   },
   {
     id: "underline",
-    label: "Underline",
+    label: "options.underline",
     icon: <path d="M2 7h11l8 8M16.5 15H21v-4.5" />,
   },
 ];
 
 /** A callout pointer's ends (PLAN 3E.2), pointing up and to the right like the tool's own. */
-const POINTER_ENDS: { id: CalloutEnd; label: string; icon: ReactNode }[] = [
-  { id: "line", label: "Plain end", icon: <path d="M4 20L19 5" /> },
+const POINTER_ENDS: { id: CalloutEnd; label: MessageKey; icon: ReactNode }[] = [
+  { id: "line", label: "options.plainEnd", icon: <path d="M4 20L19 5" /> },
   {
     id: "arrow",
-    label: "Arrow",
+    label: "tool.arrow",
     icon: (
       <>
         <path d="M4 20l11-11" />
@@ -156,7 +157,7 @@ const POINTER_ENDS: { id: CalloutEnd; label: string; icon: ReactNode }[] = [
   },
   {
     id: "dot",
-    label: "Dot",
+    label: "options.dot",
     icon: (
       <>
         <path d="M4 20l12-12" />
@@ -173,6 +174,7 @@ const POINTER_ENDS: { id: CalloutEnd; label: string; icon: ReactNode }[] = [
  * new line.
  */
 export function ToolOptions({ compact = false }: { compact?: boolean }) {
+  const t = useTranslation();
   const doc = useDoc((s) => s.doc);
   const selection = useDoc((s) => s.selection);
   const tool = useToolStore((s) => s.tool);
@@ -215,7 +217,7 @@ export function ToolOptions({ compact = false }: { compact?: boolean }) {
         picker={config.styles.cornerRadius}
         value={values.corner}
         unit="px"
-        label="Corner radius"
+        label={t("options.cornerRadius")}
         showKeys={hints && held.alt && !callout}
         hints={hints}
         keyModifier={callout ? null : "Alt+"}
@@ -246,7 +248,7 @@ export function ToolOptions({ compact = false }: { compact?: boolean }) {
           picker={config.styles.fontSize}
           value={text.fontSize}
           unit="pt"
-          label="Text size"
+          label={t("options.textSize")}
           showKeys={hints && held.digit && !held.shiftDigit}
           hints={hints}
           onPick={(fontSize) => applyStyle({ fontSize })}
@@ -265,8 +267,8 @@ export function ToolOptions({ compact = false }: { compact?: boolean }) {
             className={`${styles.toggle} ${styles.letter}`}
             aria-pressed={text.bold}
             {...hint("bold")}
-            aria-label="Bold"
-            title={`Bold${hints ? " (Ctrl+B)" : ""}`}
+            aria-label={t("options.bold")}
+            title={t("options.bold") + (hints ? " (Ctrl+B)" : "")}
             onClick={() => applyStyle({ bold: !text.bold })}
           >
             <b>B</b>
@@ -276,8 +278,8 @@ export function ToolOptions({ compact = false }: { compact?: boolean }) {
             className={`${styles.toggle} ${styles.letter}`}
             aria-pressed={text.italic}
             {...hint("italic")}
-            aria-label="Italic"
-            title={`Italic${hints ? " (Ctrl+I)" : ""}`}
+            aria-label={t("options.italic")}
+            title={t("options.italic") + (hints ? " (Ctrl+I)" : "")}
             onClick={() => applyStyle({ italic: !text.italic })}
           >
             <i>I</i>
@@ -292,8 +294,8 @@ export function ToolOptions({ compact = false }: { compact?: boolean }) {
               className={styles.toggle}
               aria-pressed={text.background}
               {...hint("box")}
-              aria-label="Background box"
-              title="Background box"
+              aria-label={t("options.backgroundBox")}
+              title={t("options.backgroundBox")}
               onClick={() => applyStyle({ background: !text.background })}
             >
               <svg viewBox="0 0 24 24" aria-hidden>
@@ -309,8 +311,8 @@ export function ToolOptions({ compact = false }: { compact?: boolean }) {
               className={styles.toggle}
               aria-pressed={text.align === al.id}
               {...hint("align")}
-              aria-label={al.label}
-              title={al.label}
+              aria-label={t(al.label)}
+              title={t(al.label)}
               onClick={() => applyStyle({ align: al.id })}
             >
               <svg viewBox="0 0 24 24" aria-hidden>
@@ -335,8 +337,8 @@ export function ToolOptions({ compact = false }: { compact?: boolean }) {
                 type="button"
                 className={styles.toggle}
                 aria-pressed={values.callout?.shape === sh.id}
-                aria-label={sh.label}
-                title={sh.label}
+                aria-label={t(sh.label)}
+                title={t(sh.label)}
                 onClick={() => applyStyle({ calloutShape: sh.id })}
               >
                 <svg viewBox="0 0 24 24" aria-hidden>
@@ -356,8 +358,8 @@ export function ToolOptions({ compact = false }: { compact?: boolean }) {
                 type="button"
                 className={styles.toggle}
                 aria-pressed={values.callout?.end === e.id}
-                aria-label={e.label}
-                title={e.label}
+                aria-label={t(e.label)}
+                title={t(e.label)}
                 onClick={() => applyStyle({ pointerEnd: e.id })}
               >
                 <svg viewBox="0 0 24 24" aria-hidden>
@@ -377,7 +379,7 @@ export function ToolOptions({ compact = false }: { compact?: boolean }) {
               picker={widthPicker}
               value={values.width}
               unit="px"
-              label={callout ? "Pointer thickness" : "Line width"}
+              label={callout ? t("options.pointerWidth") : t("options.lineWidth")}
               lines
               showKeys={hints && held.digit && (callout ? held.shiftDigit : !held.shiftDigit)}
               hints={hints}
@@ -450,8 +452,8 @@ export function ToolOptions({ compact = false }: { compact?: boolean }) {
                 type="button"
                 className={styles.toggle}
                 aria-pressed={values.spotlight?.shape === sh.id}
-                aria-label={sh.label}
-                title={sh.label}
+                aria-label={t(sh.label)}
+                title={t(sh.label)}
                 onClick={() => applyStyle({ spotlightShape: sh.id })}
               >
                 <svg viewBox="0 0 24 24" aria-hidden>
@@ -468,7 +470,7 @@ export function ToolOptions({ compact = false }: { compact?: boolean }) {
               picker={config.styles.spotlight}
               value={values.spotlight.dim}
               unit="%"
-              label="Darkness outside"
+              label={t("options.darkness")}
               showKeys={hints && held.digit}
               hints={hints}
               onPick={(dim) => applyStyle({ dim })}
@@ -488,13 +490,13 @@ export function ToolOptions({ compact = false }: { compact?: boolean }) {
                 type="button"
                 className={`${styles.toggle} ${styles.labelled}`}
                 aria-pressed={values.redact?.mode === m.id}
-                title={m.label}
+                title={t(m.label)}
                 onClick={() => applyStyle({ redactMode: m.id })}
               >
                 <svg viewBox="0 0 24 24" aria-hidden>
                   {m.icon}
                 </svg>
-                <span>{m.label}</span>
+                <span>{t(m.label)}</span>
               </button>
             ))}
           </div>
@@ -511,7 +513,11 @@ export function ToolOptions({ compact = false }: { compact?: boolean }) {
                 picker={strengthPicker}
                 value={values.redact.strength}
                 unit="px"
-                label={values.redact.mode === "pixelate" ? "Block size" : "Blur radius"}
+                label={
+                  values.redact.mode === "pixelate"
+                    ? t("options.blockSize")
+                    : t("options.blurRadius")
+                }
                 showKeys={hints && held.digit}
                 hints={hints}
                 onPick={(strength) => applyStyle({ strength })}
@@ -532,8 +538,8 @@ export function ToolOptions({ compact = false }: { compact?: boolean }) {
                 type="button"
                 className={styles.toggle}
                 aria-pressed={values.fill === f.id}
-                aria-label={f.label}
-                title={f.label}
+                aria-label={t(f.label)}
+                title={t(f.label)}
                 onClick={() => applyStyle({ fill: f.id })}
               >
                 <svg viewBox="0 0 24 24" aria-hidden>
@@ -558,10 +564,8 @@ export function ToolOptions({ compact = false }: { compact?: boolean }) {
               className={styles.toggle}
               aria-pressed={values.ends !== "both"}
               {...hint("ends.one")}
-              aria-label="Head on one end"
-              title={
-                values.ends === "both" ? "Head on one end" : "Head on one end (click again to flip)"
-              }
+              aria-label={t("options.headOne")}
+              title={values.ends === "both" ? t("options.headOne") : t("options.headFlip")}
               // Clicking it again moves the head to the other end.
               onClick={() => applyStyle({ ends: values.ends === "end" ? "start" : "end" })}
             >
@@ -578,8 +582,8 @@ export function ToolOptions({ compact = false }: { compact?: boolean }) {
               className={styles.toggle}
               aria-pressed={values.ends === "both"}
               {...hint("ends.both")}
-              aria-label="Heads on both ends"
-              title="Heads on both ends"
+              aria-label={t("options.headBoth")}
+              title={t("options.headBoth")}
               onClick={() => applyStyle({ ends: "both" })}
             >
               <svg viewBox="0 0 24 24" aria-hidden>
@@ -607,8 +611,13 @@ function DashIcon({ dash }: { dash: DashPattern | null }) {
 
 /** Solid, then the dash styles; "Custom" for a pattern none of them has. */
 function DashPicker({ dash, list }: { dash: DashPattern | null; list: DashStyle[] }) {
+  const t = useTranslation();
   const current = matchingDash(list, dash);
-  const label = dash ? (current?.label ?? "Custom") : "Solid";
+  const label = dash
+    ? current
+      ? dashStyleLabel(current, t)
+      : t("options.custom")
+    : t("options.solidLine");
   const row = (key: string, name: string, pattern: DashPattern | null, close: () => void) => (
     <button
       key={key}
@@ -628,12 +637,12 @@ function DashPicker({ dash, list }: { dash: DashPattern | null; list: DashStyle[
   return (
     <Dropdown
       className={`${styles.dropdown} ${styles.dashDropdown}`}
-      title={`Line style: ${label}`}
+      title={t("options.lineStyle", { style: label })}
       button={<DashIcon dash={dash} />}
     >
       {(close) => [
-        row("solid", "Solid", null, close),
-        ...list.map((d, i) => row(String(i), d.label, d, close)),
+        row("solid", t("options.solidLine"), null, close),
+        ...list.map((d, i) => row(String(i), dashStyleLabel(d, t), d, close)),
       ]}
     </Dropdown>
   );
@@ -651,17 +660,18 @@ function HeadIcon({ head, shape }: { head: ArrowHead; shape: HeadShape }) {
 }
 
 function HeadPicker({ head, shape }: { head: ArrowHead; shape: HeadShape }) {
+  const t = useTranslation();
   const list = useStyleConfig((c) => c.styles.arrowHeads);
   const current = matchingStyle(list, head, shape);
   return (
     <Dropdown
       className={styles.dropdown}
-      title="Arrow head"
+      title={t("options.arrowHead")}
       button={
         <>
           <HeadIcon head={head} shape={shape} />
           {/* An arrow whose style was changed or removed in Settings. */}
-          <span>{current?.label ?? "Custom"}</span>
+          <span>{current ? headStyleLabel(current, t) : t("options.custom")}</span>
         </>
       }
     >
@@ -679,7 +689,7 @@ function HeadPicker({ head, shape }: { head: ArrowHead; shape: HeadShape }) {
             }}
           >
             <HeadIcon head={h.head} shape={h} />
-            <span className={styles.menuLabel}>{h.label}</span>
+            <span className={styles.menuLabel}>{headStyleLabel(h, t)}</span>
           </button>
         ))
       }

@@ -11,8 +11,8 @@ import { fitRatio, inFrame, type Rect } from "./cropGeometry";
 
 /** The aspect-ratio buttons, in order. "original" is the image as crop mode found it. */
 export const CROP_RATIOS = [
-  { id: "free", label: "Free" },
-  { id: "original", label: "Original" },
+  { id: "free", label: "crop.free" },
+  { id: "original", label: "crop.original" },
   { id: "1:1", label: "1:1" },
   { id: "4:3", label: "4:3" },
   { id: "16:9", label: "16:9" },

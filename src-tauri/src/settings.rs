@@ -17,6 +17,7 @@ use tauri_plugin_store::StoreExt;
 use tauri_specta::Event;
 
 use crate::color_format::ColorFormat;
+use crate::i18n::{tr, Language};
 use crate::shortcuts::Shortcuts;
 use crate::state::AppState;
 use crate::styles::Styles;
@@ -89,6 +90,7 @@ pub enum ThemeMode {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Appearance {
+    pub language: Language,
     pub theme: ThemeMode,
     /// `"windows"` (the Windows accent color) or a `#rrggbb` the user picked.
     pub accent: String,
@@ -100,6 +102,7 @@ pub const WINDOWS_ACCENT: &str = "windows";
 impl Default for Appearance {
     fn default() -> Self {
         Self {
+            language: Language::System,
             theme: ThemeMode::System,
             accent: WINDOWS_ACCENT.into(),
         }
@@ -496,11 +499,11 @@ pub fn validate(mut s: Settings) -> Result<Settings, String> {
     s.version = CURRENT_VERSION;
     s.save.directory = s.save.directory.trim().to_string();
     if s.save.directory.is_empty() {
-        return Err("Choose a folder to save screenshots in.".into());
+        return Err(tr!("settings.noSaveFolder").into());
     }
     s.save.filename_template = s.save.filename_template.trim().to_string();
     if s.save.filename_template.is_empty() {
-        return Err("The file name can't be empty.".into());
+        return Err(tr!("settings.emptyFileName").into());
     }
     if !s.overlay.dim_opacity.is_finite() {
         s.overlay.dim_opacity = OverlaySettings::default().dim_opacity;
@@ -509,18 +512,21 @@ pub fn validate(mut s: Settings) -> Result<Settings, String> {
     s.styles = s.styles.normalized();
     s.shortcuts = s.shortcuts.checked()?;
     let captures = [
-        (&s.hotkeys.region, "capture a region"),
-        (&s.hotkeys.fullscreen, "capture the full screen"),
-        (&s.hotkeys.window, "capture a window"),
-        (&s.hotkeys.all_screens, "capture all screens"),
-        (&s.hotkeys.color_picker, "pick a color"),
+        (&s.hotkeys.region, "hotkey.region"),
+        (&s.hotkeys.fullscreen, "hotkey.screen"),
+        (&s.hotkeys.window, "hotkey.window"),
+        (&s.hotkeys.all_screens, "hotkey.allScreens"),
+        (&s.hotkeys.color_picker, "hotkey.color"),
     ];
     for (i, (a, what_a)) in captures.iter().enumerate() {
         for (b, what_b) in &captures[i + 1..] {
             if let (Some(a), Some(b)) = (a, b) {
                 if a.eq_ignore_ascii_case(b) {
-                    return Err(format!(
-                        "{a} can't both {what_a} and {what_b}: pick another shortcut."
+                    return Err(tr!(
+                        "hotkey.conflict",
+                        shortcut = a,
+                        first = tr!(what_a),
+                        second = tr!(what_b)
                     ));
                 }
             }
@@ -542,8 +548,27 @@ pub fn update(app: &AppHandle<Wry>, new: Settings) -> Result<Settings, String> {
         }
         std::mem::replace(&mut *current, new.clone())
     };
-    save(app, &new)?;
+    if let Err(error) = save(app, &new) {
+        // A rejected preference must not leave newly opened windows using a
+        // different language from the tray, or prevent retrying the change.
+        let mut current = state.settings.write().unwrap();
+        if *current == new {
+            *current = old;
+            // The store also saves its cache on exit. Don't resurrect a
+            // rejected change if the file becomes writable again.
+            if let (Some(store), Ok(previous)) =
+                (app.get_store(STORE_FILE), serde_json::to_value(&*current))
+            {
+                store.set(STORE_KEY, previous);
+            }
+        }
+        return Err(tr!("settings.saveFailed", error = error));
+    }
 
+    if old.appearance.language != new.appearance.language {
+        crate::i18n::set(new.appearance.language);
+        crate::appearance::refresh_titles(app);
+    }
     if old.hotkeys != new.hotkeys {
         crate::hotkeys::register(app, &new.hotkeys);
     }
@@ -748,6 +773,34 @@ mod tests {
         assert_eq!(r.styles, Styles::default());
         assert_eq!(r.editor, s.editor);
         assert_eq!(r.save, s.save);
+    }
+
+    #[test]
+    fn language_is_optional_and_unknown_values_preserve_other_settings() {
+        let (old, _) = migrate(Some(
+            json!({ "version": CURRENT_VERSION, "appearance": {} }),
+        ));
+        assert_eq!(old.appearance.language, Language::System);
+        for (value, expected) in [
+            (json!("system"), Language::System),
+            (json!("en"), Language::English),
+            (json!("fr"), Language::English),
+            (json!(null), Language::English),
+            (json!(123), Language::English),
+        ] {
+            let (loaded, _) = migrate(Some(json!({
+                "version": CURRENT_VERSION,
+                "appearance": { "language": value, "theme": "dark" },
+                "hotkeys": { "region": "Ctrl+Shift+F9" },
+                "save": { "directory": "Shots" }
+            })));
+            assert_eq!(loaded.appearance.language, expected);
+            assert_eq!(loaded.appearance.theme, ThemeMode::Dark);
+            assert_eq!(loaded.hotkeys.region.as_deref(), Some("Ctrl+Shift+F9"));
+            assert_eq!(loaded.save.directory, "Shots");
+            let stored = serde_json::to_value(&loaded).unwrap();
+            assert_eq!(migrate(Some(stored)).0, loaded);
+        }
     }
 
     #[test]

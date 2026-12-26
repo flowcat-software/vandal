@@ -4,6 +4,7 @@ use tauri::plugin::TauriPlugin;
 use tauri::{AppHandle, Wry};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 
+use crate::i18n::tr;
 use crate::output;
 use crate::session::{self, Screens};
 use crate::settings::Hotkeys;
@@ -69,7 +70,7 @@ pub fn check(app: &AppHandle, hotkey: &str) -> Result<(), String> {
     use tauri_plugin_global_shortcut::Shortcut;
     let shortcut: Shortcut = to_accelerator(hotkey)
         .parse()
-        .map_err(|_| format!("{hotkey} can't be a shortcut. Pick another one."))?;
+        .map_err(|_| tr!("hotkey.invalid", shortcut = hotkey))?;
     let gs = app.global_shortcut();
     match gs.register(shortcut) {
         Ok(()) => {
@@ -80,14 +81,9 @@ pub fn check(app: &AppHandle, hotkey: &str) -> Result<(), String> {
             logln!("[hotkeys] check {hotkey}: {e}");
             if hotkey.to_ascii_lowercase().contains("printscreen") && print_screen_opens_snipping()
             {
-                Err(format!(
-                    "Windows uses {hotkey} to open its own screen capture. \
-                     Turn that off in Windows Settings, or pick another shortcut."
-                ))
+                Err(tr!("hotkey.snipping", shortcut = hotkey))
             } else {
-                Err(format!(
-                    "{hotkey} is already used by Windows or another app. Pick another one."
-                ))
+                Err(tr!("hotkey.used", shortcut = hotkey))
             }
         }
     }
@@ -175,21 +171,20 @@ pub fn register(app: &AppHandle, hotkeys: &Hotkeys) {
     }
 
     if !failures.is_empty() {
-        let mut body = format!(
-            "{} {} already in use by another app. Use the tray icon to capture, or close the other app.",
-            failures.join(", "),
-            if failures.len() == 1 { "is" } else { "are" }
-        );
+        let key = if failures.len() == 1 {
+            "hotkey.unavailableOne"
+        } else {
+            "hotkey.unavailableMany"
+        };
+        let mut body = tr!(key, shortcuts = failures.join(", "));
         if failures
             .iter()
             .any(|h| h.to_ascii_lowercase().contains("printscreen"))
         {
-            body.push_str(
-                " For Print Screen, turn off Settings › Accessibility › Keyboard › \
-                 \"Use the Print Screen key to open screen capture\".",
-            );
+            body.push(' ');
+            body.push_str(tr!("hotkey.printScreenHelp"));
         }
-        output::notify_error(app, "Hotkey unavailable", &body);
+        output::notify_error(app, tr!("hotkey.unavailableTitle"), &body);
     }
 }
 

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ToolIcon } from "../markup/toolIcons";
 import { commands } from "../shared/ipc";
+import { useTranslation } from "./i18n";
 import { Alert } from "./controls/Alert";
 import { ConfirmDialog } from "./controls/ConfirmDialog";
 import controls from "./controls/controls.module.css";
@@ -28,11 +29,12 @@ export function GroupHeading({
   name: string;
   resettable: boolean;
 }) {
+  const t = useTranslation();
   const settings = useSettingsStore((s) => s.settings!);
   const defaults = useSettingsStore((s) => s.defaults);
   const [asking, setAsking] = useState(false);
   const [stopAsking, setStopAsking] = useState(false);
-  const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
+  const [message, setMessage] = useState<{ error: string | null } | null>(null);
   const shown = resettable && defaults !== null && groupDiffers(group, settings, defaults);
   if (!group.title && !shown && !message) return null;
 
@@ -45,14 +47,8 @@ export function GroupHeading({
       : next;
     commands
       .updateSettings(stored)
-      .then((r) =>
-        setMessage(
-          r.status === "ok"
-            ? { text: `${name} is back to its defaults.`, error: false }
-            : { text: r.error, error: true },
-        ),
-      )
-      .catch((e: unknown) => setMessage({ text: String(e), error: true }));
+      .then((r) => setMessage({ error: r.status === "error" ? r.error : null }))
+      .catch((e: unknown) => setMessage({ error: String(e) }));
   };
 
   return (
@@ -74,7 +70,8 @@ export function GroupHeading({
           <button
             type="button"
             className={controls.linkButton}
-            title={`Put ${name}'s settings back as they were installed`}
+            aria-label={t("settings.resetGroup.action", { name })}
+            title={t("settings.resetGroup.tooltip", { name })}
             onClick={() => {
               setMessage(null);
               if (settings.reset.askForGroups) {
@@ -83,36 +80,36 @@ export function GroupHeading({
               } else reset(false);
             }}
           >
-            Reset
+            {t("common.reset")}
           </button>
         )}
       </div>
       {message && (
         <div className={styles.groupMessage}>
-          {message.error ? (
-            <Alert tone="error">{message.text}</Alert>
+          {message.error !== null ? (
+            <Alert tone="error">{message.error}</Alert>
           ) : (
             <Alert tone="success" fadeAfter={SHOWN_MS} onGone={() => setMessage(null)}>
-              {message.text}
+              {t("settings.resetGroup.success", { name })}
             </Alert>
           )}
         </div>
       )}
       {asking && (
         <ConfirmDialog
-          title={`Reset ${name}?`}
-          confirm="Reset"
+          title={t("settings.resetGroup.title", { name })}
+          confirm={t("common.reset")}
           onConfirm={() => reset(stopAsking)}
           onCancel={() => setAsking(false)}
         >
-          <p>The settings in {name} go back to how they were installed.</p>
+          <p>{t("settings.resetGroup.description", { name })}</p>
           <label className={controls.dialogCheck}>
             <input
               type="checkbox"
               checked={stopAsking}
               onChange={(e) => setStopAsking(e.target.checked)}
             />
-            Don't ask again
+            {t("settings.resetGroup.neverAsk")}
           </label>
         </ConfirmDialog>
       )}

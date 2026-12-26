@@ -2,6 +2,7 @@
 // head. An arrow keeps a copy of its style's shape, so editing or removing a
 // style never changes arrows already drawn.
 
+import type { Translate } from "../shared/i18n";
 import type { ArrowHeadStyle } from "../shared/ipc";
 import { STANDARD_HEAD, type ArrowAnnotation, type ArrowHead, type HeadShape } from "./model/types";
 
@@ -15,6 +16,24 @@ export const DEFAULT_HEAD_STYLES: HeadStyle[] = [
   { label: "Regular Open", head: "open", width: 100, length: 100 },
   { label: "Narrow Open", head: "open", width: 70, length: 150 },
 ];
+
+/** Display factory labels in the UI language without renaming saved styles. */
+export function headStyleLabel(style: HeadStyle, t: Translate): string {
+  switch (style.label) {
+    case "Regular Filled":
+      return t("style.regularFilled");
+    case "Narrow Filled":
+      return t("style.narrowFilled");
+    case "Regular Open":
+      return t("style.regularOpen");
+    case "Narrow Open":
+      return t("style.narrowOpen");
+    default: {
+      const number = /^Style ([1-9]|10)$/.exec(style.label)?.[1];
+      return number ? t("style.number", { number }) : style.label;
+    }
+  }
+}
 
 /** Limits, so a head still reads as one and never balloons (`styles.rs` keeps the setting within them). */
 export const HEAD_WIDTH = { min: 25, max: 200 };

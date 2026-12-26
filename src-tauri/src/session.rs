@@ -17,6 +17,7 @@ use crate::compose;
 use crate::editor::LayerKind;
 use crate::frames::{Capture, CaptureId};
 use crate::geometry::{monitor_at, virtual_bounds, MonitorInfo, PhysicalPoint, PhysicalRect};
+use crate::i18n::tr;
 use crate::protocol::{self, TransferFormat};
 use crate::redact::{self, Redaction};
 use crate::state::AppState;
@@ -305,7 +306,7 @@ fn quick_image(
     highlights: Option<&[u8]>,
 ) -> Result<compose::RgbaImage, String> {
     let frames: Vec<&MonitorFrame> = capture.frames.iter().map(|f| f.as_ref()).collect();
-    let mut image = compose::compose(&frames, rect).ok_or("The selection is empty.")?;
+    let mut image = compose::compose(&frames, rect).ok_or_else(|| tr!("capture.emptySelection"))?;
     if !markup.redactions.is_empty() {
         // Worked out on the whole monitor under the selection, as the overlay
         // previews them, so a blur reads the same pixels around it.
@@ -316,7 +317,8 @@ fn quick_image(
             .collect();
         let monitors: Vec<MonitorInfo> = touched.iter().map(|f| f.monitor.clone()).collect();
         let bounds = virtual_bounds(&monitors);
-        let base = compose::compose(&touched, bounds).ok_or("The selection is empty.")?;
+        let base =
+            compose::compose(&touched, bounds).ok_or_else(|| tr!("capture.emptySelection"))?;
         let origin = bounds.origin();
         let redactions: Vec<Redaction> = markup
             .redactions
@@ -329,11 +331,11 @@ fn quick_image(
         redact::apply(&base, rect.relative_to(origin), &mut image, &redactions);
     }
     if markup.highlights {
-        let h = highlights.ok_or("The highlights didn't arrive.")?;
+        let h = highlights.ok_or_else(|| tr!("capture.noHighlights"))?;
         compose::blend_multiply(&mut image, h)?;
     }
     if markup.layer {
-        let l = layer.ok_or("The annotations didn't arrive.")?;
+        let l = layer.ok_or_else(|| tr!("capture.noAnnotations"))?;
         compose::blend_over(&mut image, l)?;
     }
     Ok(image)
@@ -925,7 +927,7 @@ fn copy_color(app: &AppHandle, hex: &str) {
     match output::copy_text(&text) {
         Ok(()) if picker.notify => output::notify_color_copied(app, &text),
         Ok(()) => {}
-        Err(e) => output::notify_error(app, "Couldn't copy the color", &e),
+        Err(e) => output::notify_error(app, tr!("capture.copyColorFailed"), &e),
     }
 }
 
@@ -1092,10 +1094,10 @@ pub fn quick_done(
 ) -> Result<(), String> {
     let started = Instant::now();
     let Some((session, capture)) = end(app, capture_id) else {
-        return Err("This capture has already closed.".into());
+        return Err(tr!("capture.closed").into());
     };
     let state = app.state::<AppState>();
-    let capture = capture.ok_or("This capture is no longer in memory.")?;
+    let capture = capture.ok_or_else(|| tr!("capture.gone"))?;
     let open_editor = state.settings.read().unwrap().after_capture.open_editor;
     if open_editor {
         // The markup goes along, still editable; the editor finishes the job.
@@ -1130,7 +1132,7 @@ pub fn quick_output(
         let guard = state.session.lock().unwrap();
         match guard.as_ref() {
             Some(s) if s.capture_id == capture_id => (s.layer.clone(), s.highlights.clone()),
-            _ => return Err("This capture has already closed.".into()),
+            _ => return Err(tr!("capture.closed").into()),
         }
     };
     let capture = state
@@ -1138,7 +1140,7 @@ pub fn quick_output(
         .lock()
         .unwrap()
         .get(capture_id)
-        .ok_or("This capture is no longer in memory.")?;
+        .ok_or_else(|| tr!("capture.gone"))?;
     let image = quick_image(
         &capture,
         rect,
@@ -1183,9 +1185,9 @@ pub fn quick_open_editor(
     annotations: String,
 ) -> Result<(), String> {
     let Some((_, capture)) = end(app, capture_id) else {
-        return Err("This capture has already closed.".into());
+        return Err(tr!("capture.closed").into());
     };
-    let capture = capture.ok_or("This capture is no longer in memory.")?;
+    let capture = capture.ok_or_else(|| tr!("capture.gone"))?;
     editor::open_capture(app, &capture, rect, Some(annotations));
     Ok(())
 }

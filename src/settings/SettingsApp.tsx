@@ -2,6 +2,7 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type ComponentType,
@@ -11,18 +12,21 @@ import { events, type Settings } from "../shared/ipc";
 import { controls, type ControlProps } from "./controls";
 import { GroupHeading } from "./GroupHeading";
 import { SearchIcon } from "./icons";
-import { matchesQuery, type Group, type Item, type Section } from "./schema";
-import { sections } from "./sections";
+import { useTranslation } from "./i18n";
+import { groupId, searchSections, type Group, type Item, type Section } from "./schema";
+import { createSearchIndex, createSections } from "./sections";
 import { useSettingsStore } from "./store";
 import { ToolIcon } from "../markup/toolIcons";
 import styles from "./SettingsApp.module.css";
 
 export function SettingsApp() {
+  const t = useTranslation();
+  const sections = useMemo(() => createSections(t), [t]);
   const settings = useSettingsStore((s) => s.settings);
   const error = useSettingsStore((s) => s.error);
   const clearError = useSettingsStore((s) => s.clearError);
   // Opened at a page (`settings.html#about`, e.g. from an update notification).
-  const [activeId, setActiveId] = useState(() => pageFromHash() ?? sections[0].id);
+  const [activeId, setActiveId] = useState(() => pageFromHash(sections) ?? sections[0].id);
   const [query, setQuery] = useState("");
   const loaded = settings !== null;
   const mainRef = useRef<HTMLElement>(null);
@@ -79,7 +83,7 @@ export function SettingsApp() {
       setActiveId(payload);
     });
     return () => void unlisten.then((f) => f());
-  }, []);
+  }, [sections]);
 
   // The window starts hidden; show it once there's something to show.
   useEffect(() => {
@@ -100,10 +104,11 @@ export function SettingsApp() {
           <SearchIcon />
           <input
             type="search"
-            placeholder="Find a setting"
+            placeholder={t("settings.search.placeholder")}
+            aria-label={t("settings.search.placeholder")}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => e.key === "Escape" && setQuery("")}
+            onKeyDown={(e) => e.key === "Escape" && !e.nativeEvent.isComposing && setQuery("")}
           />
         </label>
         <ul className={styles.navList}>
@@ -158,12 +163,12 @@ export function SettingsApp() {
           <div className={styles.error} role="alert">
             <span>{error}</span>
             <button type="button" onClick={clearError}>
-              Dismiss
+              {t("settings.dismiss")}
             </button>
           </div>
         )}
         {q ? (
-          <SearchResults query={q} settings={settings} />
+          <SearchResults sections={sections} query={q} settings={settings} />
         ) : (
           <SectionPage section={active} settings={settings} />
         )}
@@ -177,9 +182,9 @@ function SectionPage({ section, settings }: { section: Section; settings: Settin
     <>
       <h1 className={styles.title}>{section.title}</h1>
       {section.description && <p className={styles.sectionDescription}>{section.description}</p>}
-      {section.groups.map((group, i) => (
+      {section.groups.map((group) => (
         <GroupCard
-          key={group.title ?? i}
+          key={group.id}
           id={group.title ? groupId(section, group) : undefined}
           group={group}
           name={group.title ?? section.title}
@@ -193,12 +198,6 @@ function SectionPage({ section, settings }: { section: Section; settings: Settin
 /** Px below the top of the page at which a group's heading counts as reached. */
 const GROUP_REACHED = 40;
 
-/** A group's element id, for the sidebar's links. */
-function groupId(section: Section, group: Group): string {
-  const slug = (group.title ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "-");
-  return `group-${section.id}-${slug}`;
-}
-
 /** The groups the sidebar lists: titled, with something showing. */
 function shownGroups(section: Section, settings: Settings): Group[] {
   return section.groups.filter(
@@ -206,22 +205,29 @@ function shownGroups(section: Section, settings: Settings): Group[] {
   );
 }
 
-function SearchResults({ query, settings }: { query: string; settings: Settings }) {
-  const results = sections
-    .map((section) => ({
-      section,
-      items: section.groups.flatMap((g) => g.items).filter((i) => matchesQuery(i, section, query)),
-    }))
-    .filter((r) => r.items.length > 0);
+function SearchResults({
+  sections,
+  query,
+  settings,
+}: {
+  sections: Section[];
+  query: string;
+  settings: Settings;
+}) {
+  const t = useTranslation();
+  const index = useMemo(() => createSearchIndex(), []);
+  const results = searchSections(sections, index, query, settings);
 
   return (
     <>
-      <h1 className={styles.title}>Search</h1>
-      {results.length === 0 && <p className={styles.empty}>No settings match “{query}”.</p>}
+      <h1 className={styles.title}>{t("settings.search.title")}</h1>
+      {results.length === 0 && (
+        <p className={styles.empty}>{t("settings.search.empty", { query })}</p>
+      )}
       {results.map(({ section, items }) => (
         <GroupCard
           key={section.id}
-          group={{ title: section.title, items }}
+          group={{ id: section.id, title: section.title, items }}
           settings={settings}
           resettable={false}
         />
@@ -292,7 +298,7 @@ function Row({ item, settings }: { item: Item; settings: Settings }) {
   );
 }
 
-function pageFromHash(): string | undefined {
+function pageFromHash(sections: Section[]): string | undefined {
   const id = window.location.hash.slice(1);
   return sections.some((s) => s.id === id) ? id : undefined;
 }
