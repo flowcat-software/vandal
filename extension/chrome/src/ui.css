@@ -173,6 +173,7 @@ body.popup {
 }
 .popup-msg {
   margin: 0;
+  overflow-wrap: anywhere;
   padding: 10px 14px 12px;
   border-top: 1px solid var(--border);
   color: var(--text-2);
@@ -478,6 +479,10 @@ a.btn {
   color: var(--text-2);
   font-size: 12px;
   line-height: 16px;
+}
+.lbl [role="alert"] {
+  color: var(--error-text);
+  overflow-wrap: anywhere;
 }
 .lbl-line {
   display: flex;

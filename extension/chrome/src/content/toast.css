@@ -48,6 +48,7 @@ svg {
 
 .error span {
   white-space: normal;
+  overflow-wrap: anywhere;
 }
 .error svg {
   background: #ff6b6b;

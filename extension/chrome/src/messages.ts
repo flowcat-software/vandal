@@ -19,8 +19,16 @@ export type CaptureResponse =
   | { ok: true; done: "started" }
   | { ok: false; error: string };
 
+/** The worker localizes in-page controls. The injected script needs neither
+ *  the full catalog nor access to the extension's files. */
+export interface CopyText {
+  lang: string;
+  copiedText: string;
+}
+
 /** Worker → page: show this frozen frame and let the user pick an area. */
-export interface RegionStart {
+export interface RegionStart extends CopyText {
+  labels: { cancel: string; capture: string; drag: string; cancelHint: string };
   type: "region:start";
   /** The visible area as a PNG data: URL, in device pixels. */
   image: string;
@@ -41,6 +49,7 @@ export interface RegionDone {
 /** Popup or worker → page: show a short confirmation (content/toast.ts). */
 export interface PageToast {
   type: "toast";
+  lang: string;
   text: string;
   kind?: "ok" | "error";
 }
@@ -86,7 +95,7 @@ export interface FullEnd {
 
 /** Worker → page: copy this image here, where there's focus (after a full
  *  page, or a shortcut with no popup open). */
-export interface PageCopy {
+export interface PageCopy extends CopyText {
   type: "copy";
   image: string;
 }

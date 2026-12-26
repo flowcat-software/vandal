@@ -4,6 +4,7 @@
 
 import type { CaptureKind, CaptureRequest, CaptureResponse } from "./messages";
 import { flashDone, openResult } from "./downloads";
+import { getI18n, translatePage } from "./i18n";
 import { pageToast } from "./inpage";
 import { blockedReason } from "./pages";
 import { AFTER_CAPTURE, type AfterCapture, getSettings, setSettings } from "./settings";
@@ -34,13 +35,16 @@ $("options").addEventListener("click", () => {
 // After capture: a menu of radio items, saved as soon as one is picked.
 // Open in Vandal is offered when Vandal answers (or is already the choice).
 const settings = await getSettings();
+const { lang, t } = await getI18n(settings.language);
+translatePage({ lang, t });
 const { target } = await vandalStatus();
 const choices = AFTER_CAPTURE.filter(
   (a) => a.value !== "vandal" || target || settings.afterCapture === "vandal",
 );
 function renderAfter(value: AfterCapture) {
   settings.afterCapture = value;
-  $("afterValue").textContent = AFTER_CAPTURE.find((a) => a.value === value)?.label ?? "";
+  const choice = AFTER_CAPTURE.find((a) => a.value === value);
+  $("afterValue").textContent = choice ? t(choice.label) : "";
   afterMenu.querySelectorAll("button").forEach((b) => {
     b.setAttribute("aria-checked", String(b.dataset.value === value));
   });
@@ -49,7 +53,7 @@ for (const { value, label } of choices) {
   const item = document.createElement("button");
   item.setAttribute("role", "menuitemradio");
   item.dataset.value = value;
-  item.textContent = label;
+  item.textContent = t(label);
   item.addEventListener("click", () => {
     renderAfter(value);
     void setSettings({ afterCapture: value });
@@ -96,7 +100,7 @@ const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
 const reason = blockedReason(tab?.url);
 if (reason || tab?.id === undefined) {
   for (const [, button] of actions) button.disabled = true;
-  show(reason ?? "This page can't be captured.");
+  show(t(reason ?? "captureBlocked"));
 }
 
 for (const [kind, button] of actions) button.addEventListener("click", () => void capture(kind));
@@ -108,18 +112,18 @@ async function capture(kind: CaptureKind) {
   const response = (await chrome.runtime.sendMessage(request)) as CaptureResponse;
   if (!response.ok) {
     for (const [, button] of actions) button.disabled = false;
-    show(`Couldn't capture this page: ${response.error}`);
+    show(t("captureFailed", response.error));
     return;
   }
   if (response.done === "copy") {
     const capture = await getCapture(response.id);
     try {
       await navigator.clipboard.write([new ClipboardItem({ "image/png": capture!.blob })]);
-      await Promise.all([flashDone(tab.id), pageToast(tab.id, "Screenshot copied")]);
+      await Promise.all([flashDone(tab.id), pageToast(tab.id, lang, t("screenshotCopied"))]);
     } catch (e) {
       // Keep the capture: open it with the reason, so it can be copied there.
       const error = e instanceof Error ? e.message : String(e);
-      await openResult(tab, response.id, { error: `Couldn't copy: ${error}` });
+      await openResult(tab, response.id, { error: t("copyFailed", error) });
     }
   }
   // The region overlay, the result tab or the page's toast take over.

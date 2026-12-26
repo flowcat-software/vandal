@@ -2,12 +2,14 @@
 // users change them at chrome://extensions/shortcuts, and a default that
 // clashed with another extension is left unset.
 
+import type { MessageKey } from "./i18n";
+
 /** Command names (manifest "commands") and what to call them. */
-export const COMMAND_LABELS: Record<string, string> = {
-  _execute_action: "Open the popup",
-  "capture-visible": "Capture the visible area",
-  "capture-region": "Capture a region",
-  "capture-full": "Capture the full page",
+export const COMMAND_LABELS: Record<string, MessageKey> = {
+  _execute_action: "commandPopup",
+  "capture-visible": "commandVisible",
+  "capture-region": "commandRegion",
+  "capture-full": "commandFull",
 };
 
 /** Each command's current shortcut ("" when unset). */

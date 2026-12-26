@@ -3,6 +3,7 @@
 // workers can't make blob URLs).
 
 import { renderName, sanitizeFileName } from "./filename";
+import type { Translate } from "./i18n";
 import type { Capture } from "./store";
 
 export type SaveResult =
@@ -21,7 +22,12 @@ export function captureName(capture: Capture, template: string, n: number): stri
 }
 
 /** Download `url` as `<stem>.png` and wait until it's written. */
-export async function saveImage(url: string, stem: string, saveAs: boolean): Promise<SaveResult> {
+export async function saveImage(
+  url: string,
+  stem: string,
+  saveAs: boolean,
+  t: Translate,
+): Promise<SaveResult> {
   let id: number;
   try {
     id = await chrome.downloads.download({
@@ -37,7 +43,7 @@ export async function saveImage(url: string, stem: string, saveAs: boolean): Pro
   if (item?.state === "complete") return { ok: true, id, path: item.filename };
   // Cancelling Save as isn't an error worth a message.
   if (item?.error === "USER_CANCELED") return { ok: false };
-  return { ok: false, error: item?.error ?? "the download stopped" };
+  return { ok: false, error: item?.error ?? t("downloadStopped") };
 }
 
 /** Resolves when the download completes or stops. */
@@ -86,7 +92,7 @@ export async function openResult(tab: chrome.tabs.Tab, id: string, extras?: Resu
 
 /** Animated dots on the toolbar icon while a full page is captured, and a
  *  tooltip saying how to stop. `stop()` puts the icon back. */
-export function showBusy(tabId: number): { stop: () => Promise<void> } {
+export function showBusy(tabId: number, t: Translate): { stop: () => Promise<void> } {
   let dots = 0;
   const tick = () => {
     dots = (dots % 3) + 1;
@@ -94,7 +100,7 @@ export function showBusy(tabId: number): { stop: () => Promise<void> } {
   };
   void chrome.action.setBadgeBackgroundColor({ color: "#4c8dff", tabId });
   void chrome.action.setBadgeTextColor({ color: "#ffffff", tabId });
-  void chrome.action.setTitle({ title: "Capturing the full page… Press Esc to stop", tabId });
+  void chrome.action.setTitle({ title: t("fullPageBusy"), tabId });
   tick();
   const timer = setInterval(tick, 400);
   return {

@@ -9,7 +9,12 @@
     <header class="popup-head">
       <img src="/icons/32.png" width="20" height="20" alt="" />
       <b>Vandal Screen Capture</b>
-      <button class="icon-btn" id="options" title="Options" aria-label="Options">
+      <button
+        class="icon-btn"
+        id="options"
+        data-i18n-title="options"
+        data-i18n-aria-label="options"
+      >
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <circle cx="12" cy="12" r="3" />
           <path
@@ -19,7 +24,7 @@
       </button>
     </header>
     <div class="after">
-      <span id="afterLabel">After capture</span>
+      <span id="afterLabel" data-i18n="afterCapture"></span>
       <button
         class="menu-btn"
         id="afterBtn"
@@ -39,7 +44,9 @@
             <rect x="2.5" y="4" width="15" height="12" rx="2" />
           </svg>
         </span>
-        <span>Visible area<small>What you see in this tab</small></span>
+        <span
+          ><span data-i18n="visibleArea"></span><small data-i18n="visibleAreaHint"></small
+        ></span>
         <kbd data-command="capture-visible"></kbd>
       </button>
       <button class="act" id="region">
@@ -48,7 +55,7 @@
             <path d="M3 7V4h3M14 4h3v3M17 13v3h-3M6 16H3v-3" />
           </svg>
         </span>
-        <span>Region<small>Drag to pick an area</small></span>
+        <span><span data-i18n="region"></span><small data-i18n="regionHint"></small></span>
         <kbd data-command="capture-region"></kbd>
       </button>
       <button class="act" id="full">
@@ -58,7 +65,7 @@
             <path d="M10 6v7m-2.5-2.5L10 13l2.5-2.5" />
           </svg>
         </span>
-        <span>Full page<small>The whole page, top to bottom</small></span>
+        <span><span data-i18n="fullPage"></span><small data-i18n="fullPageHint"></small></span>
         <kbd data-command="capture-full"></kbd>
       </button>
     </div>

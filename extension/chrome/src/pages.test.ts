@@ -10,15 +10,17 @@ describe("blockedReason", () => {
 
   it("blocks the browser's own pages", () => {
     for (const url of ["chrome://settings", "edge://newtab/", "about:blank", "view-source:x"])
-      expect(blockedReason(url)).toMatch(/own pages/);
+      expect(blockedReason(url)).toBe("browserPageBlocked");
   });
 
   it("blocks the extension stores", () => {
-    expect(blockedReason("https://chromewebstore.google.com/detail/x")).toMatch(/store/);
-    expect(blockedReason("https://microsoftedge.microsoft.com/addons/detail/x")).toMatch(/store/);
+    expect(blockedReason("https://chromewebstore.google.com/detail/x")).toBe("storePageBlocked");
+    expect(blockedReason("https://microsoftedge.microsoft.com/addons/detail/x")).toBe(
+      "storePageBlocked",
+    );
   });
 
   it("blocks tabs without a URL", () => {
-    expect(blockedReason(undefined)).not.toBeNull();
+    expect(blockedReason(undefined)).toBe("captureBlocked");
   });
 });

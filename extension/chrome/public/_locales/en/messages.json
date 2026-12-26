@@ -1,0 +1,165 @@
+{
+  "languageTag": { "message": "en" },
+  "extensionDescription": {
+    "message": "Capture the visible area, a region or a whole web page. Copy it, save it, or open it in Vandal's editor."
+  },
+  "commandPopup": { "message": "Open the popup" },
+  "commandVisible": { "message": "Capture the visible area" },
+  "commandRegion": { "message": "Capture a region" },
+  "commandFull": { "message": "Capture the full page" },
+  "options": { "message": "Options" },
+  "afterCapture": { "message": "After capture" },
+  "showResult": { "message": "Show the result tab" },
+  "copyToClipboard": { "message": "Copy to the clipboard" },
+  "save": { "message": "Save" },
+  "openInVandal": { "message": "Open in Vandal" },
+  "visibleArea": { "message": "Visible area" },
+  "visibleAreaHint": { "message": "What you see in this tab" },
+  "region": { "message": "Region" },
+  "regionHint": { "message": "Drag to pick an area" },
+  "fullPage": { "message": "Full page" },
+  "fullPageHint": { "message": "The whole page, top to bottom" },
+  "captureBlocked": { "message": "This page can't be captured." },
+  "browserPageBlocked": { "message": "The browser doesn't let extensions capture its own pages." },
+  "storePageBlocked": {
+    "message": "The browser doesn't let extensions capture the extension store."
+  },
+  "optionsTitle": { "message": "Vandal Screen Capture options" },
+  "language": { "message": "Language" },
+  "displayLanguage": { "message": "Display language" },
+  "languageHint": {
+    "message": "The browser uses its own language for the extension description and shortcuts."
+  },
+  "languageSaveFailed": {
+    "message": "Couldn't save the language setting: $ERROR$",
+    "placeholders": { "error": { "content": "$1" } }
+  },
+  "followBrowser": { "message": "Follow browser" },
+  "afterAction": { "message": "What happens next" },
+  "afterActionHint": { "message": "The other actions are always in the result tab." },
+  "closeAfterVandal": { "message": "Close the result tab after Open in Vandal" },
+  "closeAfterVandalHint": { "message": "Off keeps it open for copying or saving too." },
+  "openCapturesIn": { "message": "Open captures in" },
+  "openCapturesInHint": { "message": "Both an installed Vandal and a dev build are set up." },
+  "lookingForVandal": { "message": "Looking for Vandal…" },
+  "getVandal": { "message": "Get Vandal" },
+  "connectedTo": {
+    "message": "Connected to $APP$ $VERSION$",
+    "placeholders": { "app": { "content": "$1" }, "version": { "content": "$2" } }
+  },
+  "connectedHint": { "message": "Captures can open in its editor." },
+  "notInstalled": { "message": "Vandal isn't installed on this PC." },
+  "notInstalledHint": {
+    "message": "Install it to open captures in its editor. If you just installed it, restart the browser."
+  },
+  "saving": { "message": "Saving" },
+  "askWhereToSave": { "message": "Ask where to save each time" },
+  "askWhereToSaveHint": { "message": "Even when the browser saves downloads without asking." },
+  "fileName": { "message": "File name" },
+  "resetTemplate": { "message": "Reset to default" },
+  "insertToken": { "message": "Insert a token" },
+  "insertNamedToken": {
+    "message": "Insert $TOKEN$",
+    "placeholders": { "token": { "content": "$1" } }
+  },
+  "nextFile": { "message": "Next file:" },
+  "exampleTitle": { "message": "Example page title" },
+  "templateHelp": {
+    "message": "Use {yyyy} {MM} {dd} for the date, {HH} {mm} {ss} for the time, {title} and {domain} for the page, and {n} for a number that counts up ({nnn} gives 001, 002…)."
+  },
+  "hideFixed": { "message": "Show sticky headers and bars only once" },
+  "hideFixedHint": {
+    "message": "Headers stay at the top and bottom bars such as cookie banners at the bottom, instead of repeating on every screen."
+  },
+  "keyboardShortcuts": { "message": "Keyboard shortcuts" },
+  "keyboardShortcutsHint": { "message": "The browser manages extension shortcuts." },
+  "changeShortcuts": { "message": "Change shortcuts" },
+  "notSet": { "message": "Not set" },
+  "capture": { "message": "Capture" },
+  "captureTitle": {
+    "message": "Capture · $TITLE$",
+    "placeholders": { "title": { "content": "$1" } }
+  },
+  "captureAlt": { "message": "The capture" },
+  "captureGone": {
+    "message": "This capture is no longer available. Captures are kept for a day after they're taken."
+  },
+  "copy": { "message": "Copy" },
+  "saveAs": { "message": "Save as…" },
+  "zoom": { "message": "Zoom" },
+  "fit": { "message": "Fit" },
+  "fitWidth": { "message": "Fit width" },
+  "copyTall": {
+    "message": "This image is $HEIGHT$ px tall, so pasting it may be slow or fail in some apps.",
+    "placeholders": { "height": { "content": "$1" } }
+  },
+  "copyAnyway": { "message": "Copy anyway" },
+  "cancel": { "message": "Cancel" },
+  "cancelHint": { "message": "cancel" },
+  "copied": { "message": "Copied to the clipboard." },
+  "openInEditor": {
+    "message": "Open this capture in $APP$'s editor",
+    "placeholders": { "app": { "content": "$1" } }
+  },
+  "openedInEditor": {
+    "message": "Opened in $APP$'s editor.",
+    "placeholders": { "app": { "content": "$1" } }
+  },
+  "closeTab": { "message": "Close this tab" },
+  "savedTo": { "message": "Saved to $PATH$", "placeholders": { "path": { "content": "$1" } } },
+  "showInFolder": { "message": "Show in folder" },
+  "fullPageBusy": { "message": "Capturing the full page… Press Esc to stop" },
+  "innerScroller": {
+    "message": "This page scrolls inside a panel, so only the visible area was captured."
+  },
+  "heightLimit": {
+    "message": "This page is taller than $HEIGHT$ px, so the capture stops there.",
+    "placeholders": { "height": { "content": "$1" } }
+  },
+  "screenshotCopied": { "message": "Screenshot copied" },
+  "screenshotSaved": { "message": "Screenshot saved" },
+  "openedIn": { "message": "Opened in $APP$", "placeholders": { "app": { "content": "$1" } } },
+  "captureFailed": {
+    "message": "Couldn't capture this page: $ERROR$",
+    "placeholders": { "error": { "content": "$1" } }
+  },
+  "copyFailed": {
+    "message": "Couldn't copy: $ERROR$",
+    "placeholders": { "error": { "content": "$1" } }
+  },
+  "saveFailed": {
+    "message": "Couldn't save: $ERROR$",
+    "placeholders": { "error": { "content": "$1" } }
+  },
+  "openFailed": {
+    "message": "Couldn't open it in Vandal: $ERROR$",
+    "placeholders": { "error": { "content": "$1" } }
+  },
+  "unknownError": { "message": "unknown error" },
+  "downloadStopped": { "message": "the download stopped" },
+  "hostUnavailable": { "message": "Vandal isn't installed, so captures can't open in its editor." },
+  "hostRefused": {
+    "message": "$APP$ refused the capture",
+    "placeholders": { "app": { "content": "$1" } }
+  },
+  "hostUnreachable": {
+    "message": "$APP$ isn't reachable: $ERROR$",
+    "placeholders": { "app": { "content": "$1" }, "error": { "content": "$2" } }
+  },
+  "connectionClosed": { "message": "the connection closed" },
+  "devNotRunning": { "message": "Vandal Dev isn't running. Start it with npm run tauri:dev." },
+  "messageTooLarge": { "message": "message too large" },
+  "badMessage": {
+    "message": "bad message: $ERROR$",
+    "placeholders": { "error": { "content": "$1" } }
+  },
+  "chunkBeforeBegin": { "message": "chunk before begin" },
+  "endBeforeBegin": { "message": "end before begin" },
+  "badImageData": { "message": "bad image data" },
+  "imageTooLarge": { "message": "the image is too large" },
+  "notPng": { "message": "not a PNG image" },
+  "startFailed": {
+    "message": "couldn't start Vandal: $ERROR$",
+    "placeholders": { "error": { "content": "$1" } }
+  }
+}
