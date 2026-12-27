@@ -6,6 +6,11 @@ All notable changes to Vandal are listed here. The format follows
 
 ## [Unreleased]
 
+### Security
+
+- **The library Vandal reads and writes JSON with is up to date** (serde_json 1.0.157), with fixes
+  for crafted data.
+
 ## [1.0.0] - 2026-12-06
 
 ### Added
