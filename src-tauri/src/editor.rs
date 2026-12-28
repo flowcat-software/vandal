@@ -38,6 +38,7 @@ use crate::encode::{self, FileFormat};
 use crate::folder::{self, FolderPosition, FolderStep};
 use crate::frames::Capture;
 use crate::geometry::{monitor_at, virtual_bounds, MonitorInfo, PhysicalPoint, PhysicalRect};
+use crate::i18n::{self, tr};
 use crate::redact::{self, Redaction};
 use crate::state::AppState;
 use crate::{decode, output, overlay, protocol, session, settings};
@@ -64,7 +65,39 @@ const MAX_SHARE: f64 = 0.9;
 /// How far a new window steps from one already in its place (logical px).
 const CASCADE: f64 = 30.0;
 
+/// Only a clipboard image has a translatable title. File names, capture
+/// templates and web page titles are user content, even if they happen to
+/// look exactly like the clipboard title.
+enum Title {
+    Fixed(String),
+    Clipboard,
+}
+
+impl Title {
+    fn render(&self, app: &AppHandle) -> std::borrow::Cow<'_, str> {
+        match self {
+            Title::Fixed(title) => title.as_str().into(),
+            Title::Clipboard => clipboard_title(app).into(),
+        }
+    }
+}
+
+pub fn clipboard_title(app: &AppHandle) -> String {
+    tr!("window.clipboard", product = crate::product_name(app))
+}
+
+pub fn has_clipboard_title(app: &AppHandle, id: EditorId) -> bool {
+    app.state::<AppState>()
+        .editors
+        .lock()
+        .unwrap()
+        .open
+        .get(&id)
+        .is_some_and(|e| e.clipboard_title)
+}
+
 pub struct Editor {
+    clipboard_title: bool,
     /// None: an empty editor (PLAN 3G), waiting for an image to load into it.
     pub image: Option<Arc<RgbaImage>>,
     /// In `image` pixels.
@@ -391,7 +424,7 @@ fn open_frames(
         dx: -bounds.x,
         dy: -bounds.y,
     });
-    let title = capture_title(app);
+    let title = Title::Fixed(capture_title(app));
     let image = Arc::new(image);
     if let Some(id) = into {
         let loaded = load_into(
@@ -434,10 +467,10 @@ pub fn open_file_in(app: &AppHandle, path: &Path, into: Option<EditorId>) {
     std::thread::spawn(move || match read_image_file(&path) {
         Ok((image, file)) => {
             let crop = PhysicalRect::new(0, 0, image.width as i32, image.height as i32);
-            let title = file_title(&app, &path);
+            let title = Title::Fixed(file_title(&app, &path));
             open_or_load(&app, into, Arc::new(image), crop, title, Some(file));
         }
-        Err(message) => output::notify_error(&app, "Couldn't open the image", &message),
+        Err(message) => output::notify_error(&app, tr!("editor.openImageFailed"), &message),
     });
 }
 
@@ -463,9 +496,9 @@ pub fn open_browser_capture(app: &AppHandle, path: &Path) {
                     }
                     _ => capture_title(&app),
                 };
-                open_or_load(&app, None, Arc::new(image), crop, title, None);
+                open_or_load(&app, None, Arc::new(image), crop, Title::Fixed(title), None);
             }
-            Err(message) => output::notify_error(&app, "Couldn't open the capture", &message),
+            Err(message) => output::notify_error(&app, tr!("editor.openCaptureFailed"), &message),
         }
     });
 }
@@ -490,7 +523,7 @@ pub fn focused(app: &AppHandle, window_label: &str) {
 
 /// An editor with no image (PLAN 3G): the tray's "New editor window".
 pub fn open_empty(app: &AppHandle) {
-    let title = crate::product_name(app).to_string();
+    let title = Title::Fixed(crate::product_name(app).to_string());
     open(
         app,
         None,
@@ -522,7 +555,7 @@ fn open_or_load(
     into: Option<EditorId>,
     image: Arc<RgbaImage>,
     crop: PhysicalRect,
-    title: String,
+    title: Title,
     file: Option<OpenedFile>,
 ) {
     if let Some(id) = into {
@@ -550,7 +583,7 @@ fn load_into(
     id: EditorId,
     image: Arc<RgbaImage>,
     crop: PhysicalRect,
-    title: &str,
+    title: &Title,
     file: Option<OpenedFile>,
     mode: Load,
 ) -> bool {
@@ -569,6 +602,7 @@ fn load_into(
         };
         let (file, source) = file.map_or((None, None), |f| (Some(f.path), f.source));
         *e = Editor {
+            clipboard_title: matches!(title, Title::Clipboard),
             image: Some(image),
             crop,
             maximized: e.maximized,
@@ -583,7 +617,7 @@ fn load_into(
             versions: Versions::default(),
         };
     }
-    let _ = window.set_title(title);
+    let _ = window.set_title(&title.render(app));
     if mode != Load::Swap {
         if let Err(e) = window.eval("location.reload()") {
             logln!("[editor] couldn't reload {}: {e}", label(id));
@@ -598,9 +632,9 @@ pub fn pick_images(app: &AppHandle, parent: Option<&WebviewWindow>) -> Vec<PathB
     let mut dialog = app
         .dialog()
         .file()
-        .set_title("Open image")
-        .add_filter("Images", decode::EXTENSIONS)
-        .add_filter("All files", &["*"]);
+        .set_title(tr!("dialog.openImage"))
+        .add_filter(tr!("dialog.images"), decode::EXTENSIONS)
+        .add_filter(tr!("dialog.allFiles"), &["*"]);
     if let Some(start) = open_start(app) {
         dialog = dialog.set_directory(start);
     }
@@ -714,7 +748,7 @@ pub fn open_files_here(app: &AppHandle, id: EditorId, paths: Vec<PathBuf>) {
     std::thread::spawn(move || match read_image_file(&first) {
         Ok((image, file)) => {
             let crop = PhysicalRect::new(0, 0, image.width as i32, image.height as i32);
-            let title = file_title(&handle, &first);
+            let title = Title::Fixed(file_title(&handle, &first));
             let image = Arc::new(image);
             let file = Some(file);
             if !load_into(
@@ -729,7 +763,7 @@ pub fn open_files_here(app: &AppHandle, id: EditorId, paths: Vec<PathBuf>) {
                 open(&handle, Some(image), crop, None, title, file, false);
             }
         }
-        Err(message) => output::notify_error(&handle, "Couldn't open the image", &message),
+        Err(message) => output::notify_error(&handle, tr!("editor.openImageFailed"), &message),
     });
     for path in paths {
         open_file(app, &path);
@@ -742,10 +776,9 @@ pub fn open_clipboard(app: &AppHandle, into: Option<EditorId>) {
     match output::paste_image() {
         Ok(image) => {
             let crop = PhysicalRect::new(0, 0, image.width as i32, image.height as i32);
-            let title = format!("Clipboard image — {}", crate::product_name(app));
-            open_or_load(app, into, Arc::new(image), crop, title, None);
+            open_or_load(app, into, Arc::new(image), crop, Title::Clipboard, None);
         }
-        Err(message) => output::notify_error(app, "Nothing to open", &message),
+        Err(message) => output::notify_error(app, tr!("editor.nothingToOpen"), &message),
     }
 }
 
@@ -791,7 +824,7 @@ pub fn flip(
         match read_image_file(&path) {
             Ok((image, opened)) => {
                 let crop = PhysicalRect::new(0, 0, image.width as i32, image.height as i32);
-                let title = file_title(app, &path);
+                let title = Title::Fixed(file_title(app, &path));
                 load_into(
                     app,
                     id,
@@ -806,7 +839,7 @@ pub fn flip(
             Err(e) => logln!("[folder] skipped {}: {e}", path.display()),
         }
     }
-    Err("None of the other images in this folder could be opened.".into())
+    Err(tr!("editor.folderUnavailable").into())
 }
 
 fn file_title(app: &AppHandle, path: &Path) -> String {
@@ -843,11 +876,7 @@ pub fn open_recent(app: &AppHandle, image_id: u32) {
         .unwrap()
         .get(image_id);
     let Some(recent) = recent else {
-        output::notify_error(
-            app,
-            "Couldn't open the editor",
-            "That screenshot is no longer in memory.",
-        );
+        output::notify_error(app, tr!("editor.openFailed"), tr!("editor.captureGone"));
         return;
     };
     let doc = recent.doc;
@@ -859,7 +888,7 @@ fn open(
     image: Option<Arc<RgbaImage>>,
     crop: PhysicalRect,
     markup: Option<HandoffMarkup>,
-    title: String,
+    title: Title,
     file: Option<OpenedFile>,
     delivered: bool,
 ) {
@@ -867,6 +896,7 @@ fn open(
     let state = app.state::<AppState>();
     let (file, source) = file.map_or((None, None), |f| (Some(f.path), f.source));
     let id = state.editors.lock().unwrap().insert(Editor {
+        clipboard_title: matches!(title, Title::Clipboard),
         image,
         crop,
         maximized: remembered.maximized,
@@ -921,7 +951,7 @@ fn open(
             &app,
             WebviewWindowBuilder::new(&app, label(id), WebviewUrl::App("editor.html".into())),
         )
-        .title(title)
+        .title(title.render(&app).into_owned())
         .min_inner_size(MIN_SIZE.0, MIN_SIZE.1)
         .visible(false)
         .build();
@@ -1012,7 +1042,7 @@ pub fn resize(
         .lock()
         .unwrap()
         .image_at(id, from)
-        .ok_or("That image isn't here any more.")?;
+        .ok_or_else(|| tr!("editor.imageGone"))?;
     let started = Instant::now();
     // Without the lock: a large resize takes a moment.
     let image = crate::resample::resample(&base, crop, width, height)?;
@@ -1023,7 +1053,10 @@ pub fn resize(
         started.elapsed().as_secs_f64() * 1000.0
     );
     let mut editors = state.editors.lock().unwrap();
-    let e = editors.open.get_mut(&id).ok_or("this editor is closed")?;
+    let e = editors
+        .open
+        .get_mut(&id)
+        .ok_or_else(|| tr!("editor.closed"))?;
     e.versions.last += 1;
     let version = e.versions.last;
     e.versions.images.insert(version, Arc::new(image));
@@ -1051,11 +1084,14 @@ pub fn export(
         with_layer,
         version,
     } = markup;
-    let id = id_from_label(window.label()).ok_or("not an editor window")?;
+    let id = id_from_label(window.label()).ok_or_else(|| tr!("editor.notEditor"))?;
     let (base, layer, highlights, file) = {
         let state = app.state::<AppState>();
         let mut editors = state.editors.lock().unwrap();
-        let e = editors.open.get_mut(&id).ok_or("this editor is closed")?;
+        let e = editors
+            .open
+            .get_mut(&id)
+            .ok_or_else(|| tr!("editor.closed"))?;
         // Take the layers: each upload is used by exactly one export.
         let layer = if with_layer { e.layer.take() } else { None };
         let highlights = if with_highlights {
@@ -1066,17 +1102,17 @@ pub fn export(
         let file = e.file.clone();
         let image = editors
             .image_at(id, version)
-            .ok_or("there's no image to copy or save")?;
+            .ok_or_else(|| tr!("editor.noImage"))?;
         (image, layer, highlights, file)
     };
-    let mut image = compose::crop_rgba(&base, crop).ok_or("the crop is empty")?;
+    let mut image = compose::crop_rgba(&base, crop).ok_or_else(|| tr!("editor.emptyCrop"))?;
     redact::apply(&base, crop, &mut image, &redactions);
     if with_highlights {
-        let highlights = highlights.ok_or("the highlights didn't arrive")?;
+        let highlights = highlights.ok_or_else(|| tr!("editor.noHighlights"))?;
         compose::blend_multiply(&mut image, &highlights)?;
     }
     if with_layer {
-        let layer = layer.ok_or("the annotation layer didn't arrive")?;
+        let layer = layer.ok_or_else(|| tr!("editor.noLayer"))?;
         compose::blend_over(&mut image, &layer)?;
     }
     let composed = started.elapsed();
@@ -1194,28 +1230,20 @@ fn confirm_overwrite(app: &AppHandle, window: &WebviewWindow, id: EditorId, file
     if confirmed || !state.settings.read().unwrap().editor.confirm_overwrite {
         return true;
     }
-    const SAVE: &str = "Save";
-    const ALWAYS: &str = "Save, don't ask again";
-    let result = window
-        .dialog()
-        .message(format!(
-            "Saving replaces {} with the edited image. The markup becomes part of the picture for good.",
-            file_name(file)
-        ))
-        .title("Save over the original?")
-        .kind(MessageDialogKind::Warning)
-        .parent(window)
-        .buttons(MessageDialogButtons::YesNoCancelCustom(
-            SAVE.into(),
-            ALWAYS.into(),
-            "Cancel".into(),
-        ))
-        .blocking_show_with_result();
-    let always = match result {
+    let locale = i18n::current();
+    let message = i18n::interpolate(
+        locale.text("dialog.overwriteBody"),
+        &[("file", &file_name(file))],
+    );
+    let always = match ask_save(
+        window,
+        locale,
+        "dialog.overwriteTitle",
+        &message,
+        "action.alwaysSave",
+    ) {
         MessageDialogResult::Yes => false,
         MessageDialogResult::No => true,
-        MessageDialogResult::Custom(label) if label == SAVE => false,
-        MessageDialogResult::Custom(label) if label == ALWAYS => true,
         _ => return false,
     };
     if always {
@@ -1246,7 +1274,7 @@ fn ask_file_save_path(window: &WebviewWindow, file: &Path) -> Option<PathBuf> {
     let mut dialog = window
         .dialog()
         .file()
-        .set_title("Save image as")
+        .set_title(tr!("dialog.saveImageAs"))
         .set_parent(window)
         .set_file_name(&name);
     if let Some(dir) = save_as_start(window.app_handle(), Some(file)) {
@@ -1285,10 +1313,10 @@ fn ask_save_path(app: &AppHandle, window: &WebviewWindow) -> Option<std::path::P
     let mut dialog = window
         .dialog()
         .file()
-        .set_title("Save screenshot as")
+        .set_title(tr!("dialog.saveScreenshotAs"))
         .set_parent(window)
         .set_file_name(&name)
-        .add_filter("PNG image", &["png"]);
+        .add_filter(tr!("dialog.png"), &["png"]);
     if dir.is_dir() {
         dialog = dialog.set_directory(&dir);
     }
@@ -1312,34 +1340,58 @@ pub fn confirm_close(app: &AppHandle, window: &WebviewWindow, reason: LeaveReaso
         let editors = state.editors.lock().unwrap();
         editors.open.get(&id).is_some_and(|e| e.file.is_some())
     });
+    let locale = i18n::current();
     let message = if is_file {
-        "This image has changes that haven't been saved."
+        locale.text("dialog.unsavedImage")
     } else {
-        "This screenshot has changes that haven't been copied or saved."
+        locale.text("dialog.unsavedCapture")
     };
+    let title = match reason {
+        LeaveReason::Close => "dialog.beforeClosing",
+        LeaveReason::Open => "dialog.beforeOpening",
+        LeaveReason::Capture => "dialog.beforeCapture",
+        LeaveReason::Update => "dialog.beforeUpdate",
+    };
+    match ask_save(window, locale, title, message, "action.dontSave") {
+        MessageDialogResult::Yes => CloseChoice::Save,
+        MessageDialogResult::No => CloseChoice::Discard,
+        _ => CloseChoice::Cancel,
+    }
+}
+
+/// Tauri can return a custom button's label. Match the exact labels used
+/// to open this dialog, even if the language changed while it was showing.
+fn ask_save(
+    window: &WebviewWindow,
+    locale: i18n::Locale,
+    title: &'static str,
+    message: &str,
+    alternate: &'static str,
+) -> MessageDialogResult {
+    let save = locale.text("action.save");
+    let other = locale.text(alternate);
     let result = window
         .dialog()
         .message(message)
-        .title(match reason {
-            LeaveReason::Close => "Save before closing?",
-            LeaveReason::Open => "Save before opening another image?",
-            LeaveReason::Capture => "Save before capturing?",
-            LeaveReason::Update => "Save before updating?",
-        })
+        .title(locale.text(title))
         .kind(MessageDialogKind::Warning)
         .parent(window)
         .buttons(MessageDialogButtons::YesNoCancelCustom(
-            "Save".into(),
-            "Don't save".into(),
-            "Cancel".into(),
+            save.into(),
+            other.into(),
+            locale.text("action.cancel").into(),
         ))
         .blocking_show_with_result();
+    save_result(result, save, other)
+}
+
+fn save_result(result: MessageDialogResult, save: &str, other: &str) -> MessageDialogResult {
+    use MessageDialogResult::*;
     match result {
-        MessageDialogResult::Yes => CloseChoice::Save,
-        MessageDialogResult::No => CloseChoice::Discard,
-        MessageDialogResult::Custom(label) if label == "Save" => CloseChoice::Save,
-        MessageDialogResult::Custom(label) if label == "Don't save" => CloseChoice::Discard,
-        _ => CloseChoice::Cancel,
+        Custom(label) if label == save => Yes,
+        Custom(label) if label == other => No,
+        Yes | No => result,
+        _ => Cancel,
     }
 }
 
@@ -1632,6 +1684,26 @@ mod tests {
     use super::*;
 
     const WORK: PhysicalRect = PhysicalRect::new(0, 0, 1920, 1040);
+
+    #[test]
+    fn save_prompts_resolve_their_own_labels_and_cancel_on_unknown_answers() {
+        use MessageDialogResult::*;
+        for locale in [i18n::Locale::English, i18n::Locale::SimplifiedChinese] {
+            let save = locale.text("action.save");
+            let cancel = locale.text("action.cancel");
+            for key in ["action.dontSave", "action.alwaysSave"] {
+                let other = locale.text(key);
+                let resolve = |s: &str| save_result(Custom(s.into()), save, other);
+                assert_eq!(resolve(save), Yes);
+                assert_eq!(resolve(other), No);
+                assert_eq!(resolve(cancel), Cancel);
+                assert_eq!(resolve("unknown"), Cancel);
+                for answer in [Yes, No, Cancel] {
+                    assert_eq!(save_result(answer.clone(), save, other), answer);
+                }
+            }
+        }
+    }
 
     #[test]
     fn small_image_gets_min_size_centred() {

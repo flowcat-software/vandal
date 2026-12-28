@@ -2,6 +2,7 @@
 
 use crate::capture::MonitorFrame;
 use crate::geometry::PhysicalRect;
+use crate::i18n::tr;
 
 /// Straight (non-premultiplied) RGBA, top-down, stride = `width * 4`.
 pub struct RgbaImage {
@@ -118,12 +119,12 @@ pub fn shrink_to_fit(image: &RgbaImage, max: u32) -> Option<RgbaImage> {
 
 fn check_size(base: &RgbaImage, layer: &[u8]) -> Result<(), String> {
     if layer.len() != base.rgba.len() {
-        return Err(format!(
-            "layer is {} bytes, expected {} for {}×{}",
-            layer.len(),
-            base.rgba.len(),
-            base.width,
-            base.height
+        return Err(tr!(
+            "capture.layerSize",
+            actual = layer.len(),
+            expected = base.rgba.len(),
+            width = base.width,
+            height = base.height
         ));
     }
     Ok(())

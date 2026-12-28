@@ -35,7 +35,7 @@ const listener: Listener = (msg, _sender, sendResponse) => {
       if (!document.querySelector("vandal-region")) void startRegion(msg);
       return false;
     case "toast":
-      showToast(msg.text, msg.kind);
+      showToast(msg.text, msg.lang, msg.kind);
       return false;
     case "full:begin":
       return reply(fullBegin(msg));
@@ -44,7 +44,7 @@ const listener: Listener = (msg, _sender, sendResponse) => {
     case "full:end":
       return reply(fullEnd());
     case "copy":
-      return reply(copyImage(msg.image));
+      return reply(copyImage(msg.image, msg));
     default:
       return false;
   }

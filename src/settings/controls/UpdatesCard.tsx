@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { commands, events, type UpdateInfo } from "../../shared/ipc";
+import { useTranslation, type Translate } from "../i18n";
 import type { UpdatesItem } from "../schema";
 import { useSettingsStore } from "../store";
 import type { ControlProps } from "./index";
@@ -19,6 +20,7 @@ type Status =
  * an install that returns at all was stopped, and says why.
  */
 export function UpdatesCard({ id }: ControlProps<UpdatesItem>) {
+  const t = useTranslation();
   const automatic = useSettingsStore((s) => s.settings!.updates.checkAutomatically);
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const [error, setError] = useState<string | null>(null);
@@ -74,13 +76,16 @@ export function UpdatesCard({ id }: ControlProps<UpdatesItem>) {
     <div id={id} className={styles.updates}>
       <div className={styles.updatesRow}>
         <div className={styles.updatesText}>
-          <p>{statusText(status, automatic)}</p>
+          <p>{statusText(status, automatic, t)}</p>
           {status.kind === "available" && (
-            <p className={styles.updatesNote}>You have {status.info.currentVersion}.</p>
+            <p className={styles.updatesNote}>
+              {t("settings.updates.current", { version: status.info.currentVersion })}
+            </p>
           )}
           {status.kind === "downloading" && (
             <progress
               className={styles.updatesProgress}
+              aria-label={t("settings.updates.progress")}
               max={100}
               value={status.percent ?? undefined}
             />
@@ -91,7 +96,7 @@ export function UpdatesCard({ id }: ControlProps<UpdatesItem>) {
               className={styles.aboutLink}
               onClick={() => void commands.openReleaseNotes(info.version)}
             >
-              What's new in {info.version}
+              {t("settings.updates.notes", { version: info.version })}
             </button>
           )}
         </div>
@@ -103,7 +108,7 @@ export function UpdatesCard({ id }: ControlProps<UpdatesItem>) {
               disabled={busy}
               onClick={() => void install(info)}
             >
-              Install and restart
+              {t("settings.updates.install")}
             </button>
           )}
           <button
@@ -112,7 +117,7 @@ export function UpdatesCard({ id }: ControlProps<UpdatesItem>) {
             disabled={busy}
             onClick={() => void check()}
           >
-            Check now
+            {t("settings.updates.check")}
           </button>
         </div>
       </div>
@@ -125,24 +130,23 @@ export function UpdatesCard({ id }: ControlProps<UpdatesItem>) {
   );
 }
 
-function statusText(status: Status, automatic: boolean): string {
+function statusText(status: Status, automatic: boolean, t: Translate): string {
   switch (status.kind) {
     case "idle":
-      return automatic
-        ? "Vandal checks for updates when it starts and once a day."
-        : "Automatic update checks are off.";
+      return automatic ? t("settings.updates.auto") : t("settings.updates.off");
     case "checking":
-      return "Checking for updates…";
+      return t("settings.updates.checking");
     case "latest":
-      return "You have the latest version.";
+      return t("settings.updates.latest");
     case "available":
-      return `Vandal ${status.info.version} is available.`;
+      return t("settings.updates.available", { version: status.info.version });
     case "downloading":
-      if (status.percent === 100) return `Installing ${status.info.version}…`;
+      if (status.percent === 100)
+        return t("settings.updates.installing", { version: status.info.version });
       return status.percent === null
-        ? `Downloading ${status.info.version}…`
-        : `Downloading ${status.info.version}… ${status.percent}%`;
+        ? t("settings.updates.downloading", { version: status.info.version })
+        : t("settings.updates.percent", { version: status.info.version, percent: status.percent });
     case "installing":
-      return `Installing ${status.info.version}…`;
+      return t("settings.updates.installing", { version: status.info.version });
   }
 }

@@ -2,6 +2,7 @@
 // crop and swapping colors, from Settings (`shortcuts.rs` checks them). A
 // shortcut is a letter, alone or with Ctrl, Alt and Shift: "V", "Ctrl+Shift+L".
 
+import type { Translate } from "../shared/i18n";
 import type { Settings } from "../shared/ipc";
 
 export type ShortcutKeys = Settings["shortcuts"];
@@ -29,24 +30,9 @@ export const DEFAULT_SHORTCUTS: ShortcutKeys = {
 };
 
 /** What each shortcut does, in the toolbar's order, for Settings and its messages. */
-export const SHORTCUT_NAMES: Record<ShortcutId, string> = {
-  select: "Select",
-  pen: "Pen",
-  highlighter: "Highlighter",
-  line: "Line",
-  arrow: "Arrow",
-  rect: "Rectangle",
-  ellipse: "Ellipse",
-  text: "Text",
-  callout: "Callout",
-  redact: "Redact",
-  spotlight: "Spotlight",
-  step: "Step marker",
-  crop: "Crop",
-  swapColors: "Swap colors",
-  eyedropper: "Eyedropper",
-  resize: "Resize image",
-};
+export function shortcutName(id: ShortcutId, t: Translate): string {
+  return t(`tool.${id}`);
+}
 
 /** The shortcut a key press makes, spelled as settings store it, or null if it can't be one. */
 export function comboOf(e: {

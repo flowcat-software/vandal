@@ -9,7 +9,7 @@ const SHOW_MS = 2500;
 const ERROR_MS = 6000;
 const SVG = "http://www.w3.org/2000/svg";
 
-export function showToast(text: string, kind: "ok" | "error" = "ok") {
+export function showToast(text: string, lang: string, kind: "ok" | "error" = "ok") {
   document.querySelector("vandal-toast")?.remove();
   const { host, root } = topLayerHost(
     "vandal-toast",
@@ -24,7 +24,7 @@ export function showToast(text: string, kind: "ok" | "error" = "ok") {
   check.append(path);
   const toast = el(
     "div",
-    { class: `toast ${kind}`, role: kind === "ok" ? "status" : "alert" },
+    { class: `toast ${kind}`, lang, role: kind === "ok" ? "status" : "alert" },
     check,
     el("span", {}, text),
   );

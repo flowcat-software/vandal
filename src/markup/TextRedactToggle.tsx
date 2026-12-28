@@ -1,3 +1,4 @@
+import { useTranslation } from "../shared/i18n";
 import { hint } from "./HintLine";
 import { findText, useTextRedact } from "./textRedact";
 import { useToolStore } from "./toolStore";
@@ -9,6 +10,7 @@ import styles from "./options.module.css";
  * found (or why not) shows beside it.
  */
 export function TextRedactToggle() {
+  const t = useTranslation();
   const on = useToolStore((s) => s.redactText);
   const status = useTextRedact((s) => s.status);
   const toggle = () => {
@@ -21,7 +23,7 @@ export function TextRedactToggle() {
         type="button"
         className={`${styles.toggle} ${styles.labelled}`}
         aria-pressed={on}
-        title="Detect text: find the words in the image and select them to redact, instead of drawing a box"
+        title={t("ocr.detectTip")}
         onClick={toggle}
         {...hint("redact.text")}
       >
@@ -36,7 +38,7 @@ export function TextRedactToggle() {
           <rect className={styles.textBar} x="3" y="9" height="6" rx="1" />
           <path d="M14 5h5M14 19h5M16.5 5v14" />
         </svg>
-        <span>Detect text</span>
+        <span>{t("ocr.detect")}</span>
       </button>
       {on && <TextStatus status={status} />}
     </>
@@ -44,6 +46,7 @@ export function TextRedactToggle() {
 }
 
 function TextStatus({ status }: { status: ReturnType<typeof useTextRedact.getState>["status"] }) {
+  const t = useTranslation();
   switch (status.kind) {
     case "idle":
       return null;
@@ -51,14 +54,14 @@ function TextStatus({ status }: { status: ReturnType<typeof useTextRedact.getSta
       return (
         <span className={styles.textStatus} role="status">
           <span className={styles.spinner} aria-hidden />
-          Finding text…
+          {t("ocr.finding")}
         </span>
       );
     case "ready": {
       const n = status.layout.words.length;
       return (
         <span className={styles.textStatus} role="status">
-          {n ? `${n} ${n === 1 ? "word" : "words"} found` : "No text found: drag to draw a box"}
+          {n ? t(n === 1 ? "ocr.one" : "ocr.many", { count: n }) : t("ocr.none")}
         </span>
       );
     }
@@ -67,9 +70,9 @@ function TextStatus({ status }: { status: ReturnType<typeof useTextRedact.getSta
         <span
           className={`${styles.textStatus} ${styles.textProblem}`}
           role="status"
-          title="Add a language with text recognition in Windows Settings › Time & language › Language & region, then turn Text on again."
+          title={t("ocr.install")}
         >
-          Needs a Windows OCR language
+          {t("ocr.missing")}
         </span>
       ) : (
         <span
@@ -77,7 +80,7 @@ function TextStatus({ status }: { status: ReturnType<typeof useTextRedact.getSta
           role="status"
           title={status.error.message}
         >
-          Couldn't read the text
+          {t("ocr.failed")}
         </span>
       );
   }

@@ -1,3 +1,4 @@
+import { useTranslation } from "../shared/i18n";
 import { useState } from "react";
 import { useDoc } from "../markup/model/store";
 import { fitRatio, inFrame, resizeCrop, type Rect } from "./cropGeometry";
@@ -21,6 +22,7 @@ import styles from "../markup/options.module.css";
  * Apply for mouse users (Esc / Enter).
  */
 export function CropOptions() {
+  const t = useTranslation();
   const draft = useCropStore((s) => s.draft);
   const frame = useCropStore((s) => s.frame);
   const start = useCropStore((s) => s.start);
@@ -37,7 +39,11 @@ export function CropOptions() {
   // their buttons say so (9:16), so it can be picked before a ratio too.
   const turns = (id: string) => id !== "free" && id !== "original" && id !== "1:1";
   const label = (r: (typeof CROP_RATIOS)[number]) =>
-    portrait && turns(r.id) ? r.label.split(":").reverse().join(":") : r.label;
+    r.id === "free" || r.id === "original"
+      ? t(r.label)
+      : portrait && turns(r.id)
+        ? r.label.split(":").reverse().join(":")
+        : r.label;
   const same = (a: Rect, b: Rect) =>
     a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
   const full = frame.width === source.width && frame.height === source.height;
@@ -47,22 +53,22 @@ export function CropOptions() {
       {/* "W × H", the two boxes, the unit once: as Resize's (PLAN 3Z). */}
       <span className={styles.sizePair}>
         <span className={styles.sizeLabel} aria-hidden>
-          W × H
+          {t("size.dimensions")}
         </span>
         <SizeField
-          label="Width"
+          label={t("size.width")}
           value={draft.width}
           onChange={(w) => resize(w, draft.height, "width")}
         />
         <SizeField
-          label="Height"
+          label={t("size.height")}
           value={draft.height}
           onChange={(h) => resize(draft.width, h, "height")}
         />
         <span className={styles.sizeLabel}>px</span>
       </span>
       <span className={styles.sep} />
-      <div className={styles.group} role="radiogroup" aria-label="Aspect ratio">
+      <div className={styles.group} role="radiogroup" aria-label={t("crop.aspect")}>
         {CROP_RATIOS.map((r) => (
           <button
             key={r.id}
@@ -73,10 +79,10 @@ export function CropOptions() {
             aria-pressed={ratioId === r.id}
             title={
               r.id === "free"
-                ? "Any shape"
+                ? t("crop.any")
                 : r.id === "original"
-                  ? "The image's own proportions"
-                  : `Keep ${label(r)}`
+                  ? t("crop.imageRatio")
+                  : t("crop.keep", { ratio: label(r) })
             }
             onClick={() => setCropRatio(r.id)}
           >
@@ -87,8 +93,8 @@ export function CropOptions() {
           type="button"
           className={styles.toggle}
           aria-pressed={portrait}
-          aria-label="Portrait"
-          title="Portrait: taller than wide (9:16 instead of 16:9)"
+          aria-label={t("crop.portrait")}
+          title={t("crop.portraitTip")}
           onClick={toggleCropPortrait}
         >
           <svg viewBox="0 0 24 24" aria-hidden>
@@ -100,37 +106,37 @@ export function CropOptions() {
       <button
         type="button"
         className={styles.ghostButton}
-        title="Back to the image as it was, with the box around all of it"
+        title={t("crop.reset")}
         disabled={same(draft, resetTo) && same(frame, start)}
         onClick={resetCrop}
       >
-        Reset
+        {t("common.reset")}
       </button>
       <button
         type="button"
         className={styles.ghostButton}
-        title="Show everything the capture holds, to grow the crop back out"
+        title={t("crop.showFullTip")}
         disabled={full}
         onClick={showFullCapture}
       >
-        Show full capture
+        {t("crop.showFull")}
       </button>
       <span className={styles.optionsSpacer} />
       <button
         type="button"
         className={styles.ghostButton}
-        title="Cancel (Esc)"
+        title={t("common.cancel") + " (Esc)"}
         onClick={cancelCrop}
       >
-        Cancel
+        {t("common.cancel")}
       </button>
       <button
         type="button"
         className={styles.accentButton}
-        title="Apply (Enter)"
+        title={t("common.apply") + " (Enter)"}
         onClick={applyCrop}
       >
-        Apply
+        {t("common.apply")}
       </button>
     </div>
   );
@@ -146,6 +152,7 @@ function SizeField({
   value: number;
   onChange: (n: number) => void;
 }) {
+  const t = useTranslation();
   const [draft, setDraft] = useState<string | null>(null);
   const commit = () => {
     const n = Number(draft);
@@ -156,12 +163,13 @@ function SizeField({
     <input
       className={styles.colorField}
       inputMode="numeric"
-      aria-label={`${label} (pixels)`}
+      aria-label={t("size.px", { side: label })}
       value={draft ?? String(value)}
       onFocus={(e) => e.target.select()}
       onChange={(e) => setDraft(e.target.value.replace(/\D/g, ""))}
       onBlur={commit}
       onKeyDown={(e) => {
+        if (e.nativeEvent.isComposing) return;
         tabBetweenSizeBoxes(e);
         // Enter sets the size and applies the crop (Richard), as Enter in
         // Resize's boxes resizes.

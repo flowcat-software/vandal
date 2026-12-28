@@ -35,7 +35,7 @@ export function usePopover(
       closeRef.current(outside === "keep");
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" && e.key !== "Enter") return;
+      if (e.isComposing || (e.key !== "Escape" && e.key !== "Enter")) return;
       // The eyedropper's: in quick edit, the overlay's pick mode takes them.
       if (pickingFromScreen) return;
       e.stopImmediatePropagation();

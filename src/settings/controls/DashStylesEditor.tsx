@@ -1,5 +1,6 @@
 import {
   clampDash,
+  dashStyleLabel,
   DASH_GAP,
   DASH_LENGTH,
   MAX_DASH_LABEL,
@@ -8,6 +9,7 @@ import {
   type DashStyle,
 } from "../../markup/dashStyles";
 import type { DashPattern } from "../../markup/model/types";
+import { tEnglish, useTranslation } from "../i18n";
 import { PlusIcon } from "../icons";
 import type { DashStylesItem } from "../schema";
 import { useSettingsStore } from "../store";
@@ -47,6 +49,7 @@ export function DashStylesList({
   disabled: boolean;
   onChange: (list: DashStyle[]) => void;
 }) {
+  const t = useTranslation();
   const change = (i: number, patch: Partial<DashStyle>) =>
     onChange(list.map((d, j) => (j === i ? { ...d, ...patch } : d)));
   return (
@@ -68,16 +71,28 @@ export function DashStylesList({
         type="button"
         className={styles.headAdd}
         disabled={disabled || list.length >= MAX_DASH_STYLES}
-        title={list.length >= MAX_DASH_STYLES ? `At most ${MAX_DASH_STYLES} styles` : undefined}
-        onClick={() => onChange([...list, { label: `Style ${list.length + 1}`, dash: 3, gap: 2 }])}
+        title={
+          list.length >= MAX_DASH_STYLES
+            ? t("settings.style.max", { max: MAX_DASH_STYLES })
+            : undefined
+        }
+        onClick={() =>
+          onChange([
+            ...list,
+            { label: tEnglish("style.number", { number: list.length + 1 }), dash: 3, gap: 2 },
+          ])
+        }
       >
         <PlusIcon />
-        Add style
+        {t("settings.style.add")}
       </button>
       <p className={styles.help}>
-        Dash and gap are in line widths, so a style looks the same on thin and thick lines: a dash
-        of 1 is a dot. Dash {DASH_LENGTH.min}–{DASH_LENGTH.max}, gap {DASH_GAP.min}–{DASH_GAP.max}.
-        Marks you&apos;ve drawn keep their dashes when you change a style.
+        {t("settings.style.dashHelp", {
+          minDash: DASH_LENGTH.min,
+          maxDash: DASH_LENGTH.max,
+          minGap: DASH_GAP.min,
+          maxGap: DASH_GAP.max,
+        })}
       </p>
     </div>
   );
@@ -100,7 +115,9 @@ function DashRow({
   onMove: (by: number) => void;
   onRemove: () => void;
 }) {
-  const [label, setLabel] = useDraft(style.label);
+  const t = useTranslation();
+  const displayLabel = dashStyleLabel(style, t);
+  const [label, setLabel] = useDraft(displayLabel);
   const [dash, setDash] = useDraft(String(style.dash));
   const [gap, setGap] = useDraft(String(style.gap));
   // The preview follows what's typed, within the limits Rust will apply.
@@ -110,22 +127,23 @@ function DashRow({
   });
   const commit = () => {
     const patch: Partial<DashStyle> = {};
-    if (label.trim() !== style.label) patch.label = label.trim();
+    if (label.trim() !== displayLabel) patch.label = label.trim();
     if (pattern.dash !== style.dash) patch.dash = pattern.dash;
     if (pattern.gap !== style.gap) patch.gap = pattern.gap;
     if (Object.keys(patch).length) onChange(patch);
     else revert();
   };
   const revert = () => {
-    setLabel(style.label);
+    setLabel(displayLabel);
     setDash(String(style.dash));
     setGap(String(style.gap));
   };
   const keys = (e: React.KeyboardEvent) => {
+    if (e.nativeEvent.isComposing) return;
     if (e.key === "Enter") commit();
     if (e.key === "Escape") revert();
   };
-  const name = style.label || `Style ${index + 1}`;
+  const name = displayLabel || t("style.number", { number: index + 1 });
 
   return (
     <div className={styles.styleRow}>
@@ -135,7 +153,7 @@ function DashRow({
           className={`${styles.input} ${styles.styleLabel}`}
           value={label}
           maxLength={MAX_DASH_LABEL}
-          aria-label={`Style ${index + 1}: name`}
+          aria-label={t("settings.style.label", { index: index + 1 })}
           spellCheck={false}
           disabled={disabled}
           onChange={(e) => setLabel(e.target.value)}
@@ -144,9 +162,9 @@ function DashRow({
         />
         <span className={styles.styleFields}>
           <ValueField
-            label="Dash"
-            title={`Dash length in line widths (${DASH_LENGTH.min}–${DASH_LENGTH.max}; 1 is a dot)`}
-            ariaLabel={`${name}: dash length in line widths`}
+            label={t("settings.style.dash")}
+            title={t("settings.style.dashRange", DASH_LENGTH)}
+            ariaLabel={t("settings.style.dashLabel", { name })}
             value={dash}
             disabled={disabled}
             onChange={setDash}
@@ -154,9 +172,9 @@ function DashRow({
             onKeyDown={keys}
           />
           <ValueField
-            label="Gap"
-            title={`Gap in line widths (${DASH_GAP.min}–${DASH_GAP.max})`}
-            ariaLabel={`${name}: gap in line widths`}
+            label={t("settings.style.gap")}
+            title={t("settings.style.gapRange", DASH_GAP)}
+            ariaLabel={t("settings.style.gapLabel", { name })}
             value={gap}
             disabled={disabled}
             onChange={setGap}

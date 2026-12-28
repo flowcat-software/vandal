@@ -23,6 +23,7 @@ use windows::Win32::System::Com::{
 use windows::Win32::System::Variant::VT_UI2;
 
 use crate::compose::RgbaImage;
+use crate::i18n::tr;
 
 /// What the Open dialog offers. Anything else WIC can decode still opens
 /// (dropped, or through "All files").
@@ -98,14 +99,17 @@ fn describe(path: &Path, e: &DecodeError) -> String {
         |n| n.to_string_lossy().into_owned(),
     );
     match e {
-        DecodeError::TooLarge(w, h) => format!(
-            "{name} is too large to open ({w}×{h}; the limit is {} megapixels).",
-            MAX_PIXELS / 1_000_000
+        DecodeError::TooLarge(w, h) => tr!(
+            "file.tooLarge",
+            name = name,
+            width = w,
+            height = h,
+            limit = MAX_PIXELS / 1_000_000
         ),
         DecodeError::Wic(e) if e.code().0 == NO_DECODER || e.code().0 == UNKNOWN_FORMAT => {
-            format!("{name} isn't an image format Windows can open.")
+            tr!("file.unsupported", name = name)
         }
-        DecodeError::Wic(e) => format!("Couldn't open {name}: {}", e.message()),
+        DecodeError::Wic(e) => tr!("file.openFailed", name = name, error = e.message()),
     }
 }
 

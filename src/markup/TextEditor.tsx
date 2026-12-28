@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
+import { useTranslation } from "../shared/i18n";
 import { TEXT_LINE_HEIGHT, textPx } from "./geometry";
 import { docStore } from "./model/store";
 import type { CalloutAnnotation, Point, TextAnnotation } from "./model/types";
@@ -33,6 +34,7 @@ interface Props {
  * textEditing.ts).
  */
 export function TextEditor({ a, scale, offset }: Props) {
+  const t = useTranslation();
   const ref = useRef<HTMLTextAreaElement>(null);
   const px = textPx(a.fontSize);
 
@@ -67,6 +69,7 @@ export function TextEditor({ a, scale, offset }: Props) {
   };
 
   const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.nativeEvent.isComposing) return;
     // Esc steps back to "text selected" (PLAN Phase 2); Enter types a new line.
     if (e.key === "Escape" || (e.key === "Enter" && e.ctrlKey)) {
       e.preventDefault();
@@ -95,6 +98,7 @@ export function TextEditor({ a, scale, offset }: Props) {
     <textarea
       ref={ref}
       className={styles.textEditor}
+      aria-label={t(a.kind === "text" ? "editor.textInput" : "editor.calloutInput")}
       value={a.text}
       spellCheck={false}
       onChange={(e) => onChange(e.target.value)}

@@ -3,6 +3,7 @@ import { ColorPicker } from "../../markup/ColorPicker";
 import { boxOf, useMenuPlacement } from "../../markup/menuPlacement";
 import { usePopover } from "../../markup/usePopover";
 import markup from "../../markup/options.module.css";
+import { useTranslation } from "../i18n";
 import { PlusIcon } from "../icons";
 import type { PaletteItem } from "../schema";
 import { dropIndex, MAX_COLORS, moveItem, paletteError } from "../paletteSpec";
@@ -54,6 +55,7 @@ interface Drag {
  * colors, at least one, no duplicates. Reused for the per-tool palettes.
  */
 export function PaletteEditor({ id, colors, label, disabled, onChange }: Props) {
+  const t = useTranslation();
   const rowRef = useRef<HTMLDivElement>(null);
   const [edit, setEdit] = useState<Edit | null>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
@@ -128,8 +130,8 @@ export function PaletteEditor({ id, colors, label, disabled, onChange }: Props) 
               }}
               data-dragging={dragged || undefined}
               aria-pressed={editing}
-              aria-label={`Color ${i + 1}: ${color}`}
-              title={`${color} · click to change, drag to reorder`}
+              aria-label={t("settings.palette.swatch", { index: i + 1, color })}
+              title={t("settings.palette.change", { color })}
               disabled={disabled}
               onPointerDown={(e) => onPointerDown(e, i)}
               onPointerMove={onPointerMove}
@@ -149,8 +151,8 @@ export function PaletteEditor({ id, colors, label, disabled, onChange }: Props) 
           <button
             type="button"
             className={styles.paletteAdd}
-            aria-label={`Add a color to ${label.toLowerCase()}`}
-            title="Add a color"
+            aria-label={t("settings.palette.addTo", { label: label.toLowerCase() })}
+            title={t("settings.palette.add")}
             disabled={disabled}
             aria-pressed={edit?.index === null}
             onClick={() => setEdit({ index: null, color: colors[colors.length - 1] ?? "#808080" })}
@@ -163,7 +165,7 @@ export function PaletteEditor({ id, colors, label, disabled, onChange }: Props) 
           </button>
         )}
         <span className={styles.help}>
-          {colors.length} of {MAX_COLORS}
+          {t("settings.picker.count", { count: colors.length, max: MAX_COLORS })}
         </span>
       </div>
       {edit && (
@@ -198,6 +200,7 @@ function ColorPopover({
   /** The new palette, or null for no change. */
   onDone: (colors: string[] | null) => void;
 }) {
+  const t = useTranslation();
   const ref = useRef<HTMLDivElement>(null);
   const isNew = edit.index === null;
   const error = paletteError(colors, edit.color, edit.index);
@@ -217,7 +220,9 @@ function ColorPopover({
       ref={ref}
       className={`${markup.menu} ${markup.colorMenu}`}
       role="dialog"
-      aria-label={isNew ? "New color" : `Color ${edit.index! + 1}`}
+      aria-label={
+        isNew ? t("settings.palette.new") : t("settings.palette.color", { index: edit.index! + 1 })
+      }
     >
       <ColorPicker value={edit.color} onChange={onDraft} />
       {error && <div className={markup.colorError}>{error}</div>}
@@ -227,18 +232,18 @@ function ColorPopover({
             type="button"
             className={`${markup.ghostButton} ${markup.deleteButton}`}
             disabled={colors.length === 1}
-            title={colors.length === 1 ? "A palette needs at least one color" : undefined}
+            title={colors.length === 1 ? t("settings.palette.minimum") : undefined}
             onClick={() => onDone(colors.filter((_, i) => i !== edit.index))}
           >
-            Remove
+            {t("common.remove")}
           </button>
         )}
         <span className={markup.spacer} />
         <button type="button" className={markup.ghostButton} onClick={() => onDone(null)}>
-          Cancel
+          {t("common.cancel")}
         </button>
         <button type="button" className={markup.accentButton} disabled={!!error} onClick={keep}>
-          {isNew ? "Add" : "Done"}
+          {isNew ? t("common.add") : t("common.done")}
         </button>
       </div>
     </div>

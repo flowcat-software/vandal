@@ -35,9 +35,9 @@ export function useSqueeze(steps: number) {
       fit();
       const resized = new ResizeObserver(fit);
       resized.observe(bar);
-      // Buttons that appear with a selection; the text that changes (the readout) doesn't count.
+      // The same buttons can gain wider labels when the language changes.
       const changed = new MutationObserver(fit);
-      changed.observe(bar, { childList: true, subtree: true });
+      changed.observe(bar, { childList: true, characterData: true, subtree: true });
       return () => {
         resized.disconnect();
         changed.disconnect();

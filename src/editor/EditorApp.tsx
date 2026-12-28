@@ -1,3 +1,4 @@
+import { t } from "../shared/i18n";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { docStore, hasUnsavedChanges } from "../markup/model/store";
@@ -118,7 +119,7 @@ export function EditorApp() {
     void (async () => {
       try {
         const init = await commands.editorInit();
-        if (!init) throw new Error("This capture is no longer available.");
+        if (!init) throw new Error(t("editor.imageGone"));
         if (init.empty) {
           initRef.current = init;
           emptyRef.current = true;
@@ -188,10 +189,10 @@ export function EditorApp() {
     setBusy(true);
     try {
       const outcome = await exportImage(init, action);
-      if (outcome.kind === "copied") setNotice({ text: "Copied to clipboard", success: true });
+      if (outcome.kind === "copied") setNotice({ text: t("editor.copied"), success: true });
       if (outcome.kind === "saved")
         setNotice({
-          text: `Saved ${fileName(outcome.path)}`,
+          text: t("editor.saved", { name: fileName(outcome.path) }),
           path: outcome.path,
           success: true,
         });
@@ -239,7 +240,7 @@ export function EditorApp() {
         if (!(await leaveDocument("close"))) event.preventDefault();
       } catch (e) {
         event.preventDefault();
-        setNotice({ text: `Not closed: ${errorText(e)}`, error: true });
+        setNotice({ text: t("editor.closeFailed", { error: errorText(e) }), error: true });
       }
     });
     return () => void unlisten.then((f) => f());
@@ -265,7 +266,7 @@ export function EditorApp() {
       try {
         left = await leaveDocument("update");
       } catch (e) {
-        setNotice({ text: `Not updated: ${errorText(e)}`, error: true });
+        setNotice({ text: t("editor.updateFailed", { error: errorText(e) }), error: true });
       }
       if (left) await getCurrentWindow().destroy();
       else await commands.updateEditorKept();
@@ -279,7 +280,7 @@ export function EditorApp() {
     try {
       if (!(await leaveDocument("capture"))) return;
     } catch (e) {
-      setNotice({ text: `Not captured: ${errorText(e)}`, error: true });
+      setNotice({ text: t("editor.captureFailed", { error: errorText(e) }), error: true });
       return;
     }
     await commands.editorNewCapture();
@@ -293,7 +294,7 @@ export function EditorApp() {
     try {
       if (!(await leaveDocument("open"))) return;
     } catch (e) {
-      setNotice({ text: `Not opened: ${errorText(e)}`, error: true });
+      setNotice({ text: t("editor.openFailed", { error: errorText(e) }), error: true });
       return;
     }
     await commands.editorOpenHere(paths);
@@ -346,7 +347,7 @@ export function EditorApp() {
         if (!(await flipOnce(step, by))) break;
       }
     } catch (e) {
-      setNotice({ text: `Not opened: ${errorText(e)}`, error: true });
+      setNotice({ text: t("editor.openFailed", { error: errorText(e) }), error: true });
     } finally {
       queue.to = null;
       queue.by = 0;
@@ -382,6 +383,7 @@ export function EditorApp() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.isComposing) return;
       // Hidden: the markup as JSON (markupJson.ts). Ctrl+Alt is never a tool's shortcut.
       if (e.ctrlKey && e.altKey && e.shiftKey && (e.code === "KeyC" || e.code === "KeyV")) {
         if (emptyRef.current || isTyping(e.target)) return;
@@ -517,7 +519,7 @@ async function fetchPixels(init: EditorInit): Promise<Uint8ClampedArray<ArrayBuf
     }
   }
   const res = await fetch(init.url);
-  if (!res.ok) throw new Error(`Couldn't load the image (HTTP ${res.status}).`);
+  if (!res.ok) throw new Error(t("editor.loadFailed", { status: res.status }));
   return new Uint8ClampedArray(await res.arrayBuffer());
 }
 
@@ -562,9 +564,9 @@ type Notify = (notice: Notice) => void;
 async function copyMarkup(notify: Notify): Promise<void> {
   try {
     await navigator.clipboard.writeText(markupToJson(docStore.getState().doc));
-    notify({ text: "All marks copied", success: true });
+    notify({ text: t("editor.allCopied"), success: true });
   } catch (e) {
-    notify({ text: `Marks not copied: ${errorText(e)}`, error: true });
+    notify({ text: t("editor.copyMarksFailed", { error: errorText(e) }), error: true });
   }
 }
 
@@ -576,9 +578,12 @@ async function copySelection(notify: Notify): Promise<void> {
   try {
     await navigator.clipboard.writeText(markupToJson({ ...doc, annotations }));
     const n = annotations.length;
-    notify({ text: n === 1 ? "Mark copied" : `${n} marks copied`, success: true });
+    notify({
+      text: n === 1 ? t("editor.markCopied") : t("editor.marksCopied", { count: n }),
+      success: true,
+    });
   } catch (e) {
-    notify({ text: `Not copied: ${errorText(e)}`, error: true });
+    notify({ text: t("editor.copyFailed", { error: errorText(e) }), error: true });
   }
 }
 
@@ -593,9 +598,9 @@ async function clipboardText(notify: Notify): Promise<string | null> {
   if (read.status === "ok") return read.data;
   if (await commands.clipboardHasImage()) {
     notify({
-      text: "The clipboard has an image. To duplicate marks: Ctrl+D, or Ctrl+Shift+C then Ctrl+V",
+      text: t("editor.clipboardImage"),
     });
-  } else notify({ text: `Marks not pasted: ${read.error}`, error: true });
+  } else notify({ text: t("editor.pasteMarksFailed", { error: read.error }), error: true });
   return null;
 }
 
@@ -605,11 +610,14 @@ async function pasteMarkup(notify: Notify): Promise<void> {
   if (text === null) return;
   const read = readMarkup(text);
   if (!read.ok) {
-    notify({ text: `Marks not pasted: ${read.reason}`, error: true });
+    notify({ text: t("editor.pasteMarksFailed", { error: read.reason }), error: true });
     return;
   }
   const n = addCopies(placePasted(read.markup, docStore.getState().doc.crop)).length;
-  notify({ text: n === 1 ? "1 mark pasted" : `${n} marks pasted`, success: true });
+  notify({
+    text: n === 1 ? t("editor.markPasted") : t("editor.marksPasted", { count: n }),
+    success: true,
+  });
 }
 
 /** The hidden shortcut's paste: the clipboard's markup in place of the document's. */
@@ -619,7 +627,7 @@ async function replaceMarkup(notify: Notify): Promise<void> {
   const store = docStore.getState();
   const pasted = markupFromJson(text, store.doc);
   if (!pasted.ok) {
-    notify({ text: `Markup not pasted: ${pasted.reason}`, error: true });
+    notify({ text: t("editor.pasteFailed", { error: pasted.reason }), error: true });
     return;
   }
   store.replace(pasted.doc);
@@ -627,9 +635,9 @@ async function replaceMarkup(notify: Notify): Promise<void> {
   notify(
     madeFor
       ? {
-          text: `Markup pasted, without its crop: it was made for a ${madeFor.width}×${madeFor.height} image`,
+          text: t("editor.pasteNoCrop", { width: madeFor.width, height: madeFor.height }),
           error: true,
         }
-      : { text: "Markup pasted", success: true },
+      : { text: t("editor.pasted"), success: true },
   );
 }

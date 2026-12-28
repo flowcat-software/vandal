@@ -1,3 +1,5 @@
+import { keySuffix } from "./shortcuts";
+import { useTranslation } from "../shared/i18n";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { CustomColor } from "./CustomColor";
 import { Dropdown } from "./Dropdown";
@@ -37,6 +39,7 @@ interface Props {
  * (PLAN 3D.16), by `styles.colorControl` and the tool's own choice.
  */
 export function ColorControls({ target, values, show, held }: Props) {
+  const t = useTranslation();
   const config = useStyleConfig();
   const colorSlot = useToolStore((s) => s.colorSlot);
   const hints = config.showShortcutHints;
@@ -44,17 +47,17 @@ export function ColorControls({ target, values, show, held }: Props) {
   const slots = colorSlots(values, show);
   const { second } = slots;
   const labels = show.step
-    ? ["Label color", "Marker color"]
+    ? [t("color.label"), t("color.marker")]
     : show.callout
       ? [
-          "Text color",
-          { box: "Callout color", outline: "Outline color", underline: "Line color" }[
+          t("color.text"),
+          { box: t("color.callout"), outline: t("color.outline"), underline: t("color.line") }[
             values.callout?.shape ?? "box"
           ],
         ]
       : show.text
-        ? ["Text color", "Box color"]
-        : ["Fill color", "Border color"];
+        ? [t("color.text"), t("color.box")]
+        : [t("color.fill"), t("color.border")];
   const badges = hints && held.ctrl;
   const pick = (slot: ColorSlot) => (c: string) => applyStyle({ [slot.key]: c });
 
@@ -67,7 +70,7 @@ export function ColorControls({ target, values, show, held }: Props) {
           slot={slots.first}
           position="first"
           face={<ColorDot slots={slots} position="first" />}
-          label={second ? labels[0] : "Color"}
+          label={second ? labels[0] : t("color.color")}
           shortcut="Ctrl+1…9"
           hintId="colorMenu"
           hints={hints}
@@ -133,7 +136,7 @@ export function ColorControls({ target, values, show, held }: Props) {
             data-hollow={isHollow(slots, "second") || undefined}
             aria-pressed={editingSecond}
             aria-label={labels[1]}
-            title={`${labels[1]}${hints ? " (Shift+click a color, Ctrl+Shift+1…9)" : ""}`}
+            title={`${labels[1]}${hints ? t("color.secondShortcut") : ""}`}
             onClick={() => setSlot("second")}
           />
           <SwapButton hints={hints} className={styles.chipSwap} />
@@ -217,13 +220,15 @@ function SwapButton({
   className?: string;
   horizontal?: boolean;
 }) {
+  const t = useTranslation();
+  const swapKey = useStyleConfig((s) => s.shortcuts.swapColors);
   return (
     <button
       type="button"
       className={className ?? styles.swapButton}
       {...hint("chip.swap")}
-      aria-label="Swap colors"
-      title={`Swap colors${hints ? " (X)" : ""}`}
+      aria-label={t("tool.swapColors")}
+      title={t("tool.swapColors") + (hints ? keySuffix(swapKey) : "")}
       onClick={() => swapColors()}
     >
       {horizontal ? (
@@ -281,6 +286,7 @@ function SwatchRow({
   onPick,
   editCurrent = false,
 }: RowProps) {
+  const t = useTranslation();
   const [presetEdit, setPresetEdit] = useState<PresetEdit | null>(null);
   const swatchRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const inUse = palette.findIndex((c) => c.toLowerCase() === slot.value.toLowerCase());
@@ -313,8 +319,8 @@ function SwatchRow({
             {...hint(hintId)}
             style={{ background: c }}
             aria-pressed={edit ? editingThis : c.toLowerCase() === current}
-            aria-label={`Color ${i + 1}`}
-            title={`Color ${i + 1}${hints && key ? ` (Ctrl+${key})` : ""}`}
+            aria-label={t("color.index", { number: i + 1 })}
+            title={t("color.index", { number: i + 1 }) + (hints && key ? ` (Ctrl+${key})` : "")}
             onClick={(e) => onPick(c, e.shiftKey, false)}
             onContextMenu={(e) => {
               e.preventDefault();

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { commands } from "../../shared/ipc";
+import { useTranslation } from "../i18n";
 import type { ResetItem } from "../schema";
 import { Alert } from "./Alert";
 import { ConfirmDialog } from "./ConfirmDialog";
@@ -12,22 +13,16 @@ const SHOWN_MS = 3000;
 /** The two resets: what each puts back, and what it leaves. */
 const RESETS = {
   all: {
-    button: "Reset all settings…",
-    title: "Reset all settings?",
-    body: [
-      "Every setting goes back to how it was installed: hotkeys, folders, file names, styles and the rest. The markup tools forget the styles they remembered too.",
-      "Your screenshots and other files aren't touched.",
-    ],
-    done: "All settings are back to their defaults.",
+    button: "settings.resetAll.button",
+    title: "settings.resetAll.title",
+    body: ["settings.resetAll.body", "settings.resetAll.keep"],
+    done: "settings.resetAll.done",
   },
   styles: {
-    button: "Reset all styles…",
-    title: "Reset all styles?",
-    body: [
-      "Markup's colors, widths, sizes and fonts go back to how they were installed, and the markup tools forget the styles they remembered.",
-      "Everything else is kept as it is: how the tools behave, hotkeys, folders, file names and the other settings.",
-    ],
-    done: "All styles are back to their defaults.",
+    button: "settings.resetStyles.button",
+    title: "settings.resetStyles.title",
+    body: ["settings.resetStyles.body", "settings.resetStyles.keep"],
+    done: "settings.resetStyles.done",
   },
 } as const;
 
@@ -37,21 +32,18 @@ const RESETS = {
  * fades; a failure stays, as an error.
  */
 export function ResetButtons({ id, disabled }: ControlProps<ResetItem>) {
+  const t = useTranslation();
   const [asking, setAsking] = useState<keyof typeof RESETS | null>(null);
-  const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
+  const [message, setMessage] = useState<{ done: keyof typeof RESETS } | { error: string } | null>(
+    null,
+  );
 
   const reset = (which: keyof typeof RESETS) => {
     setAsking(null);
     commands
       .resetSettings(which === "styles")
-      .then((r) =>
-        setMessage(
-          r.status === "ok"
-            ? { text: RESETS[which].done, error: false }
-            : { text: r.error, error: true },
-        ),
-      )
-      .catch((e: unknown) => setMessage({ text: String(e), error: true }));
+      .then((r) => setMessage(r.status === "ok" ? { done: which } : { error: r.error }))
+      .catch((e: unknown) => setMessage({ error: String(e) }));
   };
 
   return (
@@ -68,27 +60,27 @@ export function ResetButtons({ id, disabled }: ControlProps<ResetItem>) {
               setAsking(which);
             }}
           >
-            {RESETS[which].button}
+            {t(RESETS[which].button)}
           </button>
         ))}
       </div>
       {message &&
-        (message.error ? (
-          <Alert tone="error">{message.text}</Alert>
+        ("error" in message ? (
+          <Alert tone="error">{message.error}</Alert>
         ) : (
           <Alert tone="success" fadeAfter={SHOWN_MS} onGone={() => setMessage(null)}>
-            {message.text}
+            {t(RESETS[message.done].done)}
           </Alert>
         ))}
       {asking && (
         <ConfirmDialog
-          title={RESETS[asking].title}
-          confirm="Reset"
+          title={t(RESETS[asking].title)}
+          confirm={t("common.reset")}
           onConfirm={() => reset(asking)}
           onCancel={() => setAsking(null)}
         >
           {RESETS[asking].body.map((p) => (
-            <p key={p}>{p}</p>
+            <p key={p}>{t(p)}</p>
           ))}
         </ConfirmDialog>
       )}

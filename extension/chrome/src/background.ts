@@ -3,6 +3,7 @@
 
 import { usesNumber } from "./filename";
 import { captureName, flashBlocked, flashDone, openResult, saveImage, showBusy } from "./downloads";
+import { type I18n, getI18n } from "./i18n";
 import { pageToast } from "./inpage";
 import type {
   CaptureKind,
@@ -64,7 +65,7 @@ chrome.runtime.onMessage.addListener((msg: Message, sender, sendResponse) => {
   return true; // responds asynchronously
 });
 
-/** The manifest's commands (Alt+Shift+S, R, F by default). Like a click on
+/** The manifest's commands (Alt+Shift+S, D, F by default). Like a click on
  *  the toolbar icon, a shortcut grants activeTab for the tab it's pressed in. */
 const COMMANDS: Record<string, CaptureKind> = {
   "capture-visible": "visible",
@@ -85,7 +86,8 @@ async function shortcut(kind: CaptureKind, tabId: number, url: string | undefine
     else if (kind === "full") await startFullPage(tabId);
     else await captureVisible(tabId, false);
   } catch (e) {
-    await pageToast(tabId, `Couldn't capture this page: ${errorText(e)}`, "error");
+    const { lang, t } = await getI18n((await getSettings()).language);
+    await pageToast(tabId, lang, t("captureFailed", errorText(e)), "error");
   }
 }
 
@@ -121,10 +123,14 @@ async function inject(tabId: number) {
 }
 
 /** Copy in the page, which has focus: the worker has no clipboard. */
-async function copyInPage(tabId: number, image: string | Blob): Promise<CopyResult> {
+async function copyInPage(
+  tabId: number,
+  image: string | Blob,
+  { lang, t }: I18n,
+): Promise<CopyResult> {
   await inject(tabId);
   const url = typeof image === "string" ? image : await toDataUrl(image);
-  const msg: PageMessage = { type: "copy", image: url };
+  const msg: PageMessage = { type: "copy", image: url, lang, copiedText: t("screenshotCopied") };
   return chrome.tabs.sendMessage(tabId, msg) as Promise<CopyResult>;
 }
 
@@ -134,9 +140,10 @@ async function captureVisible(tabId: number, fromPopup: boolean): Promise<Captur
   const image = await grab(tab);
   const settings = await getSettings();
   const capture = await store(tab, await toBlob(image));
-  if (settings.afterCapture !== "copy") return after(tab, capture, settings);
+  const i18n = await getI18n(settings.language);
+  if (settings.afterCapture !== "copy") return after(tab, capture, settings, i18n);
   if (fromPopup) return { ok: true, done: "copy", id: capture.id };
-  return after(tab, capture, settings, await copyInPage(tabId, image));
+  return after(tab, capture, settings, i18n, await copyInPage(tabId, image, i18n));
 }
 
 /** Freeze the visible area first (nothing of ours is on screen yet), then
@@ -146,8 +153,17 @@ async function startRegion(tabId: number): Promise<CaptureResponse> {
   const image = await grab(tab);
   const settings = await getSettings();
   await inject(tabId);
+  const { lang, t } = await getI18n(settings.language);
   const start: RegionStart = {
     type: "region:start",
+    lang,
+    copiedText: t("screenshotCopied"),
+    labels: {
+      cancel: t("cancel"),
+      capture: t("capture"),
+      drag: t("regionHint"),
+      cancelHint: t("cancelHint"),
+    },
     image,
     copy: settings.afterCapture === "copy",
   };
@@ -158,7 +174,7 @@ async function startRegion(tabId: number): Promise<CaptureResponse> {
 async function regionDone(tab: chrome.tabs.Tab, msg: RegionDone): Promise<void> {
   const settings = await getSettings();
   const capture = await store(tab, await toBlob(msg.image));
-  await after(tab, capture, settings, msg);
+  await after(tab, capture, settings, await getI18n(settings.language), msg);
 }
 
 /** Start a full-page capture; it runs on after the popup has closed. */
@@ -185,13 +201,13 @@ async function fullPage(tab: chrome.tabs.Tab, settings: Settings) {
     await chrome.scripting.removeCSS({ target: { tabId }, css: CAPTURE_CSS }).catch(() => {});
   };
   stopping.delete(tabId);
-  const busy = showBusy(tabId);
+  const i18n = await getI18n(settings.language);
+  const { lang, t } = i18n;
+  const busy = showBusy(tabId, t);
 
   try {
     const info = await send<FullInfo>({ type: "full:begin", hideFixed: settings.hideFixed });
-    let note = info.innerScroller
-      ? "This page scrolls inside a panel, so only the visible area was captured."
-      : undefined;
+    let note = info.innerScroller ? t("innerScroller") : undefined;
     const shots: { top: number; blob: Blob }[] = [];
     let width = 0;
     let shotH = 0;
@@ -216,8 +232,8 @@ async function fullPage(tab: chrome.tabs.Tab, settings: Settings) {
       shots.push({ top, blob });
       if (shot.last || stopping.has(tabId)) break;
       if (top + shotH >= limit) {
-        const fmt = new Intl.NumberFormat();
-        note = `This page is taller than ${fmt.format(limit)} px, so the capture stops there.`;
+        const fmt = new Intl.NumberFormat(lang);
+        note = t("heightLimit", fmt.format(limit));
         break;
       }
       y = shot.y + shot.viewport - OVERLAP;
@@ -239,13 +255,13 @@ async function fullPage(tab: chrome.tabs.Tab, settings: Settings) {
     const image = await canvas.convertToBlob({ type: "image/png" });
     const capture = await store(tab, image, { width, height });
     let copy: CopyResult | undefined;
-    if (settings.afterCapture === "copy") copy = await copyInPage(tabId, image);
+    if (settings.afterCapture === "copy") copy = await copyInPage(tabId, image, i18n);
     await busy.stop();
-    await after(tab, capture, settings, copy, note);
+    await after(tab, capture, settings, i18n, copy, note);
   } catch (e) {
     await restore();
     await busy.stop();
-    await pageToast(tabId, `Couldn't capture this page: ${errorText(e)}`, "error");
+    await pageToast(tabId, lang, t("captureFailed", errorText(e)), "error");
   } finally {
     stopping.delete(tabId);
   }
@@ -280,6 +296,7 @@ async function after(
   tab: chrome.tabs.Tab,
   capture: Capture,
   settings: Settings,
+  { lang, t }: I18n,
   copy?: { copied?: boolean; copyError?: string },
   note?: string,
 ): Promise<CaptureResponse> {
@@ -290,7 +307,7 @@ async function after(
   }
   if (settings.afterCapture === "copy") {
     // Keep the capture: open it with the reason, so it can be copied there.
-    const error = `Couldn't copy: ${copy?.copyError ?? "unknown error"}`;
+    const error = t("copyFailed", copy?.copyError ?? t("unknownError"));
     await openResult(tab, capture.id, { error, note });
     return { ok: true, done: "result" };
   }
@@ -300,29 +317,30 @@ async function after(
       await toDataUrl(capture.blob),
       captureName(capture, settings.template, n),
       settings.saveAs,
+      t,
     );
     if (saved.ok) {
       if (usesNumber(settings.template)) await countNumber(n);
-      await Promise.all([flashDone(tabId), pageToast(tabId, "Screenshot saved")]);
+      await Promise.all([flashDone(tabId), pageToast(tabId, lang, t("screenshotSaved"))]);
       return { ok: true, done: "saved", path: saved.path };
     }
     // Cancelled Save as: the user changed their mind, nothing to show.
     if (!saved.error) return { ok: true, done: "result" };
     // Keep the capture: open it with the reason, so it can be saved by hand.
-    await openResult(tab, capture.id, { error: `Couldn't save: ${saved.error}`, note });
+    await openResult(tab, capture.id, { error: t("saveFailed", saved.error), note });
     return { ok: true, done: "result" };
   }
   if (settings.afterCapture === "vandal") {
     const status = await vandalStatus();
     const { target } = status;
     try {
-      if (!target) throw new Error(unavailableText(status));
-      await openInVandal(target, capture.blob, capture.title);
-      await Promise.all([flashDone(tabId), pageToast(tabId, `Opened in ${target.name}`)]);
+      if (!target) throw new Error(unavailableText(status, t));
+      await openInVandal(target, capture.blob, capture.title, t);
+      await Promise.all([flashDone(tabId), pageToast(tabId, lang, t("openedIn", target.name))]);
       return { ok: true, done: "result" };
     } catch (e) {
       // Keep the capture: open it with the reason, so it can be saved by hand.
-      const error = `Couldn't open it in Vandal: ${errorText(e)}`;
+      const error = t("openFailed", errorText(e));
       await openResult(tab, capture.id, { error, note });
       return { ok: true, done: "result" };
     }

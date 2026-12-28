@@ -2,22 +2,24 @@
 // the user's browser profile. Separate from Vandal's own settings on purpose.
 
 import { DEFAULT_TEMPLATE } from "./filename";
+import { type Language, type MessageKey, languageChoice } from "./i18n";
 
 /** What happens after a capture. The result tab always offers all of them. */
 export type AfterCapture = "result" | "copy" | "save" | "vandal";
 
 /** "vandal" is offered only when Vandal answers (vandal.ts). */
-export const AFTER_CAPTURE: { value: AfterCapture; label: string }[] = [
-  { value: "result", label: "Show the result tab" },
-  { value: "copy", label: "Copy to the clipboard" },
-  { value: "save", label: "Save" },
-  { value: "vandal", label: "Open in Vandal" },
+export const AFTER_CAPTURE: { value: AfterCapture; label: MessageKey }[] = [
+  { value: "result", label: "showResult" },
+  { value: "copy", label: "copyToClipboard" },
+  { value: "save", label: "save" },
+  { value: "vandal", label: "openInVandal" },
 ];
 
 /** Which Vandal captures go to, when both are registered (vandal.ts). */
 export type VandalHost = "installed" | "dev";
 
 export interface Settings {
+  language: Language;
   afterCapture: AfterCapture;
   /** Show a Save as dialog for Save too. Otherwise the browser's download
    *  settings decide: its download folder, or asking for each file. */
@@ -31,6 +33,7 @@ export interface Settings {
 }
 
 export const DEFAULTS: Settings = {
+  language: "system",
   afterCapture: "result",
   saveAs: false,
   template: DEFAULT_TEMPLATE,
@@ -41,7 +44,9 @@ export const DEFAULTS: Settings = {
 
 export async function getSettings(): Promise<Settings> {
   const stored = await chrome.storage.sync.get({ ...DEFAULTS });
-  return { ...DEFAULTS, ...stored } as Settings;
+  const settings = { ...DEFAULTS, ...stored } as Settings;
+  settings.language = languageChoice(settings.language);
+  return settings;
 }
 
 export async function setSettings(changes: Partial<Settings>): Promise<void> {

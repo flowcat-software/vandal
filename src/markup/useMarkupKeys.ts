@@ -43,7 +43,7 @@ export function useMarkupKeys(active?: () => boolean): void {
   });
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (activeRef.current && !activeRef.current()) return;
+      if (e.isComposing || (activeRef.current && !activeRef.current())) return;
       const slot = digitSlot(e.code);
       // Ctrl+0 and Ctrl+Shift+0 are zoom (the editor's), never a color (PLAN 3M.1),
       // and Ctrl+` is nothing: colors have no lowest (PLAN 3M.3).

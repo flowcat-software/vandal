@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n";
 import styles from "./controls.module.css";
 
 interface Props {
@@ -13,11 +14,12 @@ interface Props {
 
 /** An on/off switch with its state written beside it. */
 export function Switch({ id, checked, disabled, label, showState = true, onChange }: Props) {
+  const t = useTranslation();
   return (
     <div className={styles.toggleWrap}>
       {showState && (
         <span className={styles.toggleState} aria-hidden>
-          {checked ? "On" : "Off"}
+          {checked ? t("settings.switch.on") : t("settings.switch.off")}
         </span>
       )}
       <button

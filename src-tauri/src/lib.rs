@@ -22,6 +22,7 @@ mod frames;
 #[allow(dead_code)]
 mod geometry;
 mod hotkeys;
+mod i18n;
 mod monitors;
 mod native_host;
 mod ocr;
@@ -271,6 +272,7 @@ pub fn run() {
             }
 
             let (settings, first_run) = settings::load(app.handle());
+            i18n::set(settings.appearance.language);
             // Opens this run's log, with the lines held so far, unless it's off.
             log::set_enabled(&product_name(app.handle()), settings.debugging.logging);
             app.manage(AppState {
@@ -339,7 +341,7 @@ pub fn run() {
             logln!("[startup] ready");
             // The last run crashed: say so, with the report a click away.
             if let Some(text) = log::take_notice() {
-                crash::tell(app.handle(), &text);
+                crash::tell(app.handle(), text);
             }
             crash::test_from_env(app.handle());
             Ok(())

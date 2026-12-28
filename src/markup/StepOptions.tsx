@@ -1,3 +1,4 @@
+import { useTranslation, type MessageKey } from "../shared/i18n";
 import { useRef, useState, type ReactNode } from "react";
 import { hint } from "./HintLine";
 import type { ControlHint } from "./hints";
@@ -27,19 +28,19 @@ import { FontPickerControl } from "./FontPickerControl";
 import { usePopover } from "./usePopover";
 import styles from "./options.module.css";
 
-const SHAPES: { id: StepShape; label: string; icon: ReactNode }[] = [
-  { id: "circle", label: "Circle", icon: <circle cx="12" cy="12" r="8" /> },
-  { id: "square", label: "Square", icon: <rect x="4" y="4" width="16" height="16" /> },
+const SHAPES: { id: StepShape; label: MessageKey; icon: ReactNode }[] = [
+  { id: "circle", label: "step.circle", icon: <circle cx="12" cy="12" r="8" /> },
+  { id: "square", label: "step.square", icon: <rect x="4" y="4" width="16" height="16" /> },
   {
     id: "rounded",
-    label: "Rounded square",
+    label: "step.rounded",
     icon: <rect x="4" y="4" width="16" height="16" rx="5" />,
   },
 ];
 
-const FORMATS: { id: StepFormat; label: string; text: string }[] = [
-  { id: "numbers", label: "Numbers", text: "1 2 3" },
-  { id: "letters", label: "Letters", text: "A B C" },
+const FORMATS: { id: StepFormat; label: MessageKey; text: string }[] = [
+  { id: "numbers", label: "step.numbers", text: "1 2 3" },
+  { id: "letters", label: "step.letters", text: "A B C" },
 ];
 
 interface Props {
@@ -53,6 +54,7 @@ interface Props {
 
 /** The step marker's options (PLAN 3D.11): font, shape, size, labels, and the resets. */
 export function StepOptions({ step, hints, showKeys, showFontKeys }: Props) {
+  const t = useTranslation();
   const config = useStyleConfig();
   return (
     <>
@@ -73,7 +75,7 @@ export function StepOptions({ step, hints, showKeys, showFontKeys }: Props) {
             picker={config.styles.stepSize}
             value={step.size}
             unit="px"
-            label="Marker size"
+            label={t("step.size")}
             showKeys={showKeys}
             hints={hints}
             onPick={(stepSize) => applyStyle({ stepSize })}
@@ -90,8 +92,8 @@ export function StepOptions({ step, hints, showKeys, showFontKeys }: Props) {
               type="button"
               className={styles.toggle}
               aria-pressed={step.shape === sh.id}
-              aria-label={sh.label}
-              title={sh.label}
+              aria-label={t(sh.label)}
+              title={t(sh.label)}
               onClick={() => applyStyle({ stepShape: sh.id })}
             >
               <svg viewBox="0 0 24 24" aria-hidden>
@@ -109,8 +111,8 @@ export function StepOptions({ step, hints, showKeys, showFontKeys }: Props) {
               type="button"
               className={`${styles.toggle} ${styles.stepFormat}`}
               aria-pressed={step.format === f.id}
-              aria-label={f.label}
-              title={f.label}
+              aria-label={t(f.label)}
+              title={t(f.label)}
               onClick={() => applyStyle({ stepFormat: f.id })}
             >
               {f.text}
@@ -129,15 +131,16 @@ export function StepOptions({ step, hints, showKeys, showFontKeys }: Props) {
 
 /** The first auto label, typed as a number or a letter. */
 function StartField({ format, start }: { format: StepFormat; start: number }) {
+  const t = useTranslation();
   // What's being typed; null shows the value.
   const [draft, setDraft] = useState<string | null>(null);
   const cancelled = useRef(false);
   return (
     <label className={styles.sizeField} {...hint("step.start")}>
-      <span>Start at</span>
+      <span>{t("step.start")}</span>
       <input
         className={`${styles.colorField} ${styles.stepStart}`}
-        aria-label="Start at"
+        aria-label={t("step.start")}
         spellCheck={false}
         maxLength={format === "numbers" ? 4 : 3}
         value={draft ?? stepLabel(start, format)}
@@ -150,6 +153,7 @@ function StartField({ format, start }: { format: StepFormat; start: number }) {
           setDraft(null);
         }}
         onKeyDown={(e) => {
+          if (e.nativeEvent.isComposing) return;
           if (e.key === "Enter" || e.key === "Escape") {
             e.stopPropagation();
             cancelled.current = e.key === "Escape";
@@ -166,18 +170,15 @@ function StartField({ format, start }: { format: StepFormat; start: number }) {
  * styled differently from each other, since that undoes work.
  */
 function ResetStyles({ style }: { style: StepStyle }) {
+  const t = useTranslation();
   const doc = useDoc((s) => s.doc);
   const effect = stepResetEffect(doc, style);
   return (
     <ConfirmButton
-      label="Sync style"
+      label={t("step.sync")}
       hintId="step.resetStyles"
       disabled={effect === "none"}
-      question={
-        effect === "mixed"
-          ? `Your markers have different styles. Give all ${stepsOf(doc).length} of them this style?`
-          : null
-      }
+      question={effect === "mixed" ? t("step.syncQuestion", { count: stepsOf(doc).length }) : null}
       onConfirm={() => resetStepStyles(style)}
     />
   );
@@ -185,17 +186,14 @@ function ResetStyles({ style }: { style: StepStyle }) {
 
 /** Drops every typed label so all markers count up again; always asks first. */
 function ResetNumbering() {
+  const t = useTranslation();
   const count = useDoc((s) => customLabelCount(s.doc));
   return (
     <ConfirmButton
-      label="Renumber"
+      label={t("step.renumber")}
       hintId="step.resetNumbering"
       disabled={count === 0}
-      question={
-        count === 1
-          ? "Replace the label you typed with automatic numbering?"
-          : `Replace the ${count} labels you typed with automatic numbering?`
-      }
+      question={count === 1 ? t("step.renumberQuestion") : t("step.renumberMany", { count })}
       onConfirm={resetStepNumbering}
     />
   );
@@ -218,6 +216,7 @@ function ConfirmButton({
   question: string | null;
   onConfirm: () => void;
 }) {
+  const t = useTranslation();
   const [confirming, setConfirming] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -251,14 +250,16 @@ function ConfirmButton({
       </button>
       {confirming && (
         <div ref={menuRef} className={`${styles.menu} ${styles.confirm}`} role="alertdialog">
-          <p>{question} You can undo it with Ctrl+Z.</p>
+          <p>
+            {question} {t("step.undo")}
+          </p>
           <div className={styles.colorActions}>
             <button
               type="button"
               className={styles.ghostButton}
               onClick={() => setConfirming(false)}
             >
-              Cancel
+              {t("common.cancel")}
             </button>
             <button
               type="button"

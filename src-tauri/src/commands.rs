@@ -12,6 +12,7 @@ use crate::editor::{
 use crate::folder::{FolderPosition, FolderStep};
 use crate::frames::CaptureId;
 use crate::geometry::{PhysicalPoint, PhysicalRect};
+use crate::i18n::tr;
 use crate::ocr::{OcrError, OcrLine};
 use crate::output;
 use crate::session::{
@@ -251,7 +252,7 @@ pub async fn editor_flip(
     };
     tauri::async_runtime::spawn_blocking(move || editor::flip(&app, id, step, by))
         .await
-        .map_err(|e| e.to_string())?
+        .map_err(|e| tr!("editor.operationFailed", error = e))?
 }
 
 /// GitHub's new-issue page, to report a bug or suggest an idea (Settings ›
@@ -293,13 +294,14 @@ pub fn log_page(page: String, lines: Vec<String>) {
 #[tauri::command]
 #[specta::specta]
 pub fn open_logs_folder() -> Result<(), String> {
-    let dir = crate::log::dir().ok_or("There's no logs folder.")?;
-    std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    let dir = crate::log::dir().ok_or_else(|| tr!("log.noFolder"))?;
+    std::fs::create_dir_all(dir)
+        .map_err(|e| tr!("file.createFolderFailed", path = dir.display(), error = e))?;
     std::process::Command::new("explorer.exe")
         .arg(dir)
         .spawn()
         .map(drop)
-        .map_err(|e| e.to_string())
+        .map_err(|e| tr!("file.openFolderFailed", path = dir.display(), error = e))
 }
 
 /// Deletes the older logs and every crash dump, and starts this run's log
@@ -425,7 +427,7 @@ pub async fn editor_export(
         editor::export(&app, &window, crop, markup, action, layer_ms)
     })
     .await
-    .map_err(|e| e.to_string())?
+    .map_err(|e| tr!("editor.operationFailed", error = e))?
 }
 
 /// Resize image (PLAN 3Z): `crop` of image version `from` resampled to
@@ -440,12 +442,12 @@ pub async fn editor_resize(
     width: u32,
     height: u32,
 ) -> Result<editor::Resized, String> {
-    let id = editor::id_from_label(window.label()).ok_or("not an editor window")?;
+    let id = editor::id_from_label(window.label()).ok_or_else(|| tr!("editor.notEditor"))?;
     tauri::async_runtime::spawn_blocking(move || {
         editor::resize(&app, id, from, crop, width, height)
     })
     .await
-    .map_err(|e| e.to_string())?
+    .map_err(|e| tr!("editor.operationFailed", error = e))?
 }
 
 /// The resized image versions the page's undo history still reaches (PLAN
@@ -592,7 +594,7 @@ pub async fn pick_folder(window: WebviewWindow, current: String) -> Option<Strin
         let mut dialog = window
             .dialog()
             .file()
-            .set_title("Choose a folder")
+            .set_title(tr!("settings.chooseFolder"))
             .set_parent(&window);
         if start.is_dir() {
             dialog = dialog.set_directory(&start);
@@ -636,12 +638,13 @@ pub fn preview_filename(app: AppHandle, template: String) -> String {
 #[specta::specta]
 pub fn open_folder(path: String) -> Result<(), String> {
     let dir = output::resolve_dir(&path);
-    std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    std::fs::create_dir_all(&dir)
+        .map_err(|e| tr!("file.createFolderFailed", path = dir.display(), error = e))?;
     std::process::Command::new("explorer.exe")
         .arg(&dir)
         .spawn()
         .map(drop)
-        .map_err(|e| e.to_string())
+        .map_err(|e| tr!("file.openFolderFailed", path = dir.display(), error = e))
 }
 
 /// Installed font families for the text tool's font picker (cached after the
@@ -679,14 +682,14 @@ pub async fn editor_recognize_text(
     version: u32,
 ) -> Result<Vec<OcrLine>, OcrError> {
     let id = crate::editor::id_from_label(window.label())
-        .ok_or_else(|| OcrError::failed("Not an editor window."))?;
+        .ok_or_else(|| OcrError::failed(tr!("ocr.notEditor")))?;
     let image = app
         .state::<AppState>()
         .editors
         .lock()
         .unwrap()
         .image_at(id, version)
-        .ok_or_else(|| OcrError::failed("The editor has no image."))?;
+        .ok_or_else(|| OcrError::failed(tr!("ocr.noImage")))?;
     recognize_text(app, image).await
 }
 
@@ -705,11 +708,11 @@ pub async fn quick_recognize_text(
         .lock()
         .unwrap()
         .get(capture_id)
-        .ok_or_else(|| OcrError::failed("The capture is no longer in memory."))?;
+        .ok_or_else(|| OcrError::failed(tr!("ocr.captureGone")))?;
     let frames: Vec<&crate::capture::MonitorFrame> =
         capture.frames.iter().map(|f| f.as_ref()).collect();
     let image = crate::compose::compose(&frames, rect)
-        .ok_or_else(|| OcrError::failed("The selection is empty."))?;
+        .ok_or_else(|| OcrError::failed(tr!("capture.emptySelection")))?;
     let mut lines = recognize_text(app, std::sync::Arc::new(image)).await?;
     for word in lines.iter_mut().flat_map(|l| l.words.iter_mut()) {
         word.rect = word.rect.translate(rect.x, rect.y);

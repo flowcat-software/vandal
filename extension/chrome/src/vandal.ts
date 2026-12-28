@@ -2,6 +2,7 @@
 // registers the host `com.vandal.desktop` (the installed vandal.exe), and
 // `npm run ext:host-dev` registers `com.vandal.desktop.dev` (a dev build).
 
+import type { MessageKey, Translate } from "./i18n";
 import { type VandalHost, getSettings } from "./settings";
 
 export const HOSTS: Record<VandalHost, string> = {
@@ -26,9 +27,32 @@ export interface VandalStatus {
   problem?: string;
 }
 
+// The native messaging protocol, including older Vandal builds, returns
+// English errors rather than codes. Translate known replies at the display
+// boundary, keeping unknown messages and OS details intact.
+const HOST_ERRORS = new Map<string, MessageKey>([
+  ["Vandal Dev isn't running. Start it with npm run tauri:dev.", "devNotRunning"],
+  ["message too large", "messageTooLarge"],
+  ["chunk before begin", "chunkBeforeBegin"],
+  ["end before begin", "endBeforeBegin"],
+  ["bad image data", "badImageData"],
+  ["the image is too large", "imageTooLarge"],
+  ["not a PNG image", "notPng"],
+]);
+
+export function hostError(error: string, t: Translate): string {
+  const key = HOST_ERRORS.get(error);
+  if (key) return t(key);
+  const start = "couldn't start Vandal: ";
+  const bad = "bad message: ";
+  if (error.startsWith(start)) return t("startFailed", error.slice(start.length));
+  if (error.startsWith(bad)) return t("badMessage", error.slice(bad.length));
+  return error;
+}
+
 /** What to say when there's no target. */
-export function unavailableText(status: VandalStatus): string {
-  return status.problem ?? "Vandal isn't installed, so captures can't open in its editor.";
+export function unavailableText(status: VandalStatus, t: Translate): string {
+  return status.problem ? hostError(status.problem, t) : t("hostUnavailable");
 }
 
 /** How long a status is reused: each check starts vandal.exe once per host. */
@@ -86,17 +110,26 @@ function toBase64(blob: Blob): Promise<string> {
 
 /** Send a capture to Vandal's editor. Resolves when Vandal has it; rejects
  *  with a reason to show otherwise. */
-export async function openInVandal(target: VandalInfo, image: Blob, title: string): Promise<void> {
+export async function openInVandal(
+  target: VandalInfo,
+  image: Blob,
+  title: string,
+  t: Translate,
+): Promise<void> {
   const port = chrome.runtime.connectNative(HOSTS[target.host]);
   const reply = new Promise<void>((resolve, reject) => {
-    port.onMessage.addListener((msg: { ok: boolean; error?: string }) => {
+    port.onMessage.addListener((msg: { ok: boolean; error?: unknown } | null) => {
       port.disconnect();
-      if (msg.ok) resolve();
-      else reject(new Error(msg.error ?? `${target.name} refused the capture`));
+      if (msg?.ok) return resolve();
+      const reason =
+        typeof msg?.error === "string" && msg.error
+          ? hostError(msg.error, t)
+          : t("hostRefused", target.name);
+      reject(new Error(reason));
     });
     port.onDisconnect.addListener(() => {
       const why = chrome.runtime.lastError?.message;
-      reject(new Error(why ? `${target.name} isn't reachable: ${why}` : "the connection closed"));
+      reject(new Error(why ? t("hostUnreachable", target.name, why) : t("connectionClosed")));
     });
   });
   port.postMessage({ type: "begin", title });

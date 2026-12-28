@@ -4,6 +4,8 @@
 // ones with letters are also in `FIXED` (shortcuts.rs), which the tools'
 // shortcuts may not take.
 
+import type { Translate } from "./i18n";
+
 /** One line: its key combinations (alternatives), and what they do. */
 export interface KeyEntry {
   /** "Ctrl+Shift+Z"; lowercase words are mouse actions ("Space+drag"). */
@@ -11,68 +13,75 @@ export interface KeyEntry {
   what: string;
 }
 
-export const MARKUP_KEYS: KeyEntry[] = [
-  { keys: ["1…0"], what: "Line width, text size or strength, by tool" },
-  { keys: ["Shift+1…0"], what: "A callout's pointer thickness" },
-  { keys: ["Alt+1…0"], what: "Font, or corner radius for rectangles and spotlights" },
-  { keys: ["`", "Shift+`", "Alt+`"], what: "The lowest of those (` is the key left of 1)" },
-  { keys: ["Alt+↑", "Alt+↓"], what: "The previous or next font" },
-  { keys: ["Ctrl+1…9"], what: "Color (the first, with two)" },
-  { keys: ["Ctrl+Shift+1…9"], what: "The second color" },
-  { keys: ["Ctrl+Z"], what: "Undo" },
-  { keys: ["Ctrl+Y", "Ctrl+Shift+Z"], what: "Redo" },
-  { keys: ["Ctrl+A"], what: "Select all" },
-  { keys: ["Ctrl+D"], what: "Duplicate" },
-  { keys: ["Ctrl+Alt+C"], what: "Copy the selected mark's style" },
-  { keys: ["Ctrl+Alt+V"], what: "Paste the copied style onto the selected marks" },
-  { keys: ["Del", "Backspace"], what: "Delete" },
-  { keys: ["←↑↓→"], what: "Nudge (with Shift: 10 px)" },
-  { keys: ["Ctrl+]", "Ctrl+["], what: "Bring forward, send backward" },
-  { keys: ["Ctrl+Shift+]", "Ctrl+Shift+["], what: "Bring to front, send to back" },
-  { keys: ["Enter"], what: "Edit the selected text, callout or step label" },
-  { keys: ["Esc"], what: "Deselect, then back to Select" },
-  { keys: ["Ctrl+B", "Ctrl+I"], what: "Bold, italic" },
-  { keys: ["Shift+drag"], what: "Square, circle, 45° lines, straight moves" },
-  { keys: ["Ctrl+drag"], what: "Draw over a mark instead of selecting it, or the reverse" },
-  { keys: ["Ctrl+C"], what: "Copy" },
-  { keys: ["Ctrl+S"], what: "Save" },
-  { keys: ["Ctrl+,"], what: "Settings" },
+/** Translate mouse actions, both as separate labels and in search terms like "Ctrl+wheel". */
+export function keyLabel(key: string, t: Translate): string {
+  return key.replace(/\b(?:drag|wheel)$/, (action) =>
+    action === "drag" ? t("settings.keys.drag") : t("settings.keys.wheel"),
+  );
+}
+
+export const markupKeys = (t: Translate): KeyEntry[] => [
+  { keys: ["1…0"], what: t("settings.keys.lineWidth") },
+  { keys: ["Shift+1…0"], what: t("settings.keys.pointerWidth") },
+  { keys: ["Alt+1…0"], what: t("settings.keys.fontOrRadius") },
+  { keys: ["`", "Shift+`", "Alt+`"], what: t("settings.keys.first") },
+  { keys: ["Alt+↑", "Alt+↓"], what: t("settings.keys.previousFont") },
+  { keys: ["Ctrl+1…9"], what: t("settings.keys.color") },
+  { keys: ["Ctrl+Shift+1…9"], what: t("settings.keys.secondColor") },
+  { keys: ["Ctrl+Z"], what: t("settings.keys.undo") },
+  { keys: ["Ctrl+Y", "Ctrl+Shift+Z"], what: t("settings.keys.redo") },
+  { keys: ["Ctrl+A"], what: t("settings.keys.selectAll") },
+  { keys: ["Ctrl+D"], what: t("settings.keys.duplicate") },
+  { keys: ["Ctrl+Alt+C"], what: t("settings.keys.copyStyle") },
+  { keys: ["Ctrl+Alt+V"], what: t("settings.keys.pasteStyle") },
+  { keys: ["Del", "Backspace"], what: t("common.delete") },
+  { keys: ["←↑↓→"], what: t("settings.keys.nudge") },
+  { keys: ["Ctrl+]", "Ctrl+["], what: t("settings.keys.layers") },
+  { keys: ["Ctrl+Shift+]", "Ctrl+Shift+["], what: t("settings.keys.frontBack") },
+  { keys: ["Enter"], what: t("settings.keys.edit") },
+  { keys: ["Esc"], what: t("settings.keys.deselect") },
+  { keys: ["Ctrl+B", "Ctrl+I"], what: t("settings.keys.fontStyle") },
+  { keys: ["Shift+drag"], what: t("settings.keys.constrain") },
+  { keys: ["Ctrl+drag"], what: t("settings.keys.drawOver") },
+  { keys: ["Ctrl+C"], what: t("common.copy") },
+  { keys: ["Ctrl+S"], what: t("common.save") },
+  { keys: ["Ctrl+,"], what: t("common.settings") },
 ];
 
-export const QUICK_EDIT_KEYS: KeyEntry[] = [
-  { keys: ["F"], what: "Capture this screen (before selecting)" },
-  { keys: ["A"], what: "Capture all screens (before selecting)" },
-  { keys: ["←↑↓→"], what: "Move the area, with nothing selected (with Shift: 10 px)" },
-  { keys: ["Ctrl+←↑↓→"], what: "Resize the area from its bottom-right corner" },
+export const quickEditKeys = (t: Translate): KeyEntry[] => [
+  { keys: ["F"], what: t("settings.keys.thisScreen") },
+  { keys: ["A"], what: t("settings.keys.allScreens") },
+  { keys: ["←↑↓→"], what: t("settings.keys.moveArea") },
+  { keys: ["Ctrl+←↑↓→"], what: t("settings.keys.resizeArea") },
   {
     keys: ["Shift+drag"],
-    what: "A square area, its proportions from a corner, or straight moves",
+    what: t("settings.keys.constrainArea"),
   },
-  { keys: ["Enter"], what: "Done" },
-  { keys: ["Ctrl+E"], what: "Open in the editor" },
-  { keys: ["Esc"], what: "Exit" },
+  { keys: ["Enter"], what: t("common.done") },
+  { keys: ["Ctrl+E"], what: t("settings.keys.openEditor") },
+  { keys: ["Esc"], what: t("settings.keys.exit") },
 ];
 
-export const EDITOR_KEYS: KeyEntry[] = [
-  { keys: ["Ctrl+Shift+S"], what: "Save as" },
-  { keys: ["Ctrl+Alt+I"], what: "Resize the image" },
-  { keys: ["Ctrl+N"], what: "Capture" },
-  { keys: ["Ctrl+O"], what: "Open an image" },
-  { keys: ["Ctrl+Shift+C"], what: "Copy the selected marks" },
-  { keys: ["Ctrl+V"], what: "Paste copied marks (into an empty editor: an image)" },
-  { keys: ["Ctrl+Alt+Shift+C"], what: "Copy all the markup as text, e.g. for a bug report" },
-  { keys: ["Ctrl+Alt+Shift+V"], what: "Replace the markup with the clipboard's" },
+export const editorKeys = (t: Translate): KeyEntry[] => [
+  { keys: ["Ctrl+Shift+S"], what: t("settings.keys.saveAs") },
+  { keys: ["Ctrl+Alt+I"], what: t("settings.keys.resize") },
+  { keys: ["Ctrl+N"], what: t("settings.keys.capture") },
+  { keys: ["Ctrl+O"], what: t("settings.keys.openImage") },
+  { keys: ["Ctrl+Shift+C"], what: t("settings.keys.copyMarks") },
+  { keys: ["Ctrl+V"], what: t("settings.keys.pasteMarks") },
+  { keys: ["Ctrl+Alt+Shift+C"], what: t("settings.keys.copyMarkup") },
+  { keys: ["Ctrl+Alt+Shift+V"], what: t("settings.keys.pasteMarkup") },
   {
     keys: ["←", "→"],
-    what: "Previous, next image in the folder (an image file, nothing selected)",
+    what: t("settings.keys.nextImage"),
   },
-  { keys: ["Home", "End"], what: "First, last image in the folder" },
-  { keys: ["Ctrl+W"], what: "Close" },
-  { keys: ["Ctrl+=", "Ctrl+-"], what: "Zoom in, zoom out" },
-  { keys: ["Ctrl+wheel"], what: "Zoom" },
-  { keys: ["Ctrl+0"], what: "Fit (again: Fit width, for a tall image)" },
-  { keys: ["Ctrl+Shift+0"], what: "Actual size" },
-  { keys: ["Space+drag", "wheel"], what: "Pan" },
-  { keys: ["Enter", "Esc"], what: "While cropping: apply, cancel" },
-  { keys: ["Ctrl+drag"], what: "While cropping: draw a new box anywhere" },
+  { keys: ["Home", "End"], what: t("settings.keys.firstImage") },
+  { keys: ["Ctrl+W"], what: t("common.close") },
+  { keys: ["Ctrl+=", "Ctrl+-"], what: t("settings.keys.zoomStep") },
+  { keys: ["Ctrl+wheel"], what: t("settings.keys.zoom") },
+  { keys: ["Ctrl+0"], what: t("settings.keys.fit") },
+  { keys: ["Ctrl+Shift+0"], what: t("settings.keys.actual") },
+  { keys: ["Space+drag", "wheel"], what: t("settings.keys.pan") },
+  { keys: ["Enter", "Esc"], what: t("settings.keys.applyCrop") },
+  { keys: ["Ctrl+drag"], what: t("settings.keys.cropBox") },
 ];

@@ -1,3 +1,4 @@
+import { useTranslation } from "../shared/i18n";
 import { useEffect, useRef, useState } from "react";
 import { HintLine, hint } from "../markup/HintLine";
 import { SETTINGS_ICON } from "../shared/icons";
@@ -33,6 +34,7 @@ export function StatusBar({
   folderPosition: FolderPosition | null;
   onReveal: (path: string) => void;
 }) {
+  const t = useTranslation();
   const image = useViewStore((s) => s.image);
   const draft = useCropStore((s) => s.draft);
   const frame = useCropStore((s) => s.frame);
@@ -56,7 +58,7 @@ export function StatusBar({
               className={styles.linkButton}
               onClick={() => onReveal(notice.path!)}
             >
-              Show in folder
+              {t("status.showInFolder")}
             </button>
           )}
         </span>
@@ -68,18 +70,20 @@ export function StatusBar({
         <>
           {folderPosition && folderPosition.count > 1 && (
             <>
-              <span
-                className={styles.size}
-                title="Left and Right arrows: previous and next image in this folder. Home and End: first and last."
-              >
-                {folderPosition.index} of {folderPosition.count}
+              <span className={styles.size} title={t("status.navigate")}>
+                {t("status.index", { index: folderPosition.index, count: folderPosition.count })}
               </span>
               <span className={styles.divider} />
             </>
           )}
           <span className={styles.size}>
             {draft && frame
-              ? `Crop ${draft.width} × ${draft.height} px of ${frame.width} × ${frame.height} px`
+              ? t("status.crop", {
+                  width: draft.width,
+                  height: draft.height,
+                  frameWidth: frame.width,
+                  frameHeight: frame.height,
+                })
               : `${image.width} × ${image.height} px`}
           </span>
           <span className={styles.divider} />
@@ -87,8 +91,8 @@ export function StatusBar({
             type="button"
             className={styles.iconButton}
             {...hint("zoom")}
-            aria-label="Zoom out"
-            title="Zoom out (Ctrl+−)"
+            aria-label={t("zoom.out")}
+            title={t("zoom.out") + " (Ctrl+−)"}
             onClick={() => zoomStep(-1)}
           >
             <svg viewBox="0 0 24 24" aria-hidden>
@@ -98,9 +102,9 @@ export function StatusBar({
           <ZoomMenu
             label={
               fitted === "fit"
-                ? `${zoomLabel(zoom)} (fit)`
+                ? t("zoom.fitLabel", { zoom: zoomLabel(zoom) })
                 : fitted === "width"
-                  ? `${zoomLabel(zoom)} (fit width)`
+                  ? t("zoom.widthLabel", { zoom: zoomLabel(zoom) })
                   : zoomLabel(zoom)
             }
             zoom={zoom}
@@ -110,8 +114,8 @@ export function StatusBar({
             type="button"
             className={styles.iconButton}
             {...hint("zoom")}
-            aria-label="Zoom in"
-            title="Zoom in (Ctrl+=)"
+            aria-label={t("zoom.in")}
+            title={t("zoom.in") + " (Ctrl+=)"}
             onClick={() => zoomStep(1)}
           >
             <svg viewBox="0 0 24 24" aria-hidden>
@@ -123,25 +127,25 @@ export function StatusBar({
             type="button"
             className={styles.textButton}
             {...hint("fit")}
-            title="Fit to window (Ctrl+0)"
+            title={t("zoom.fitWindow") + " (Ctrl+0)"}
             onClick={fit}
           >
-            Fit
+            {t("zoom.fit")}
           </button>
           <button
             type="button"
             className={styles.textButton}
             {...hint("fitWidth")}
-            title="Fit width (Ctrl+0 again, after Fit)"
+            title={t("zoom.fitWidthTip")}
             onClick={fitWidth}
           >
-            Fit width
+            {t("zoom.fitWidth")}
           </button>
           <button
             type="button"
             className={styles.textButton}
             {...hint("actualSize")}
-            title="Actual size (Ctrl+Shift+0)"
+            title={t("zoom.actualSize") + " (Ctrl+Shift+0)"}
             onClick={() => zoomTo(1)}
           >
             100%
@@ -153,8 +157,8 @@ export function StatusBar({
         type="button"
         className={styles.iconButton}
         {...hint("settings")}
-        aria-label="Settings"
-        title="Settings (Ctrl+,)"
+        aria-label={t("common.settings")}
+        title={t("common.settings") + " (Ctrl+,)"}
         onClick={() => void commands.openSettings()}
       >
         {SETTINGS_ICON}
@@ -172,6 +176,7 @@ function ZoomMenu({
   zoom: number;
   onPick: (zoom: number | "fit" | "width") => void;
 }) {
+  const t = useTranslation();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -207,7 +212,7 @@ function ZoomMenu({
         {...hint("zoom")}
         aria-haspopup="menu"
         aria-expanded={open}
-        title="Zoom"
+        title={t("zoom.zoom")}
         onClick={() => setOpen(!open)}
       >
         {label}
@@ -218,10 +223,10 @@ function ZoomMenu({
       {open && (
         <div className={styles.menu} role="menu">
           <button type="button" role="menuitem" onClick={() => pick("fit")}>
-            Fit to window
+            {t("zoom.fitWindow")}
           </button>
           <button type="button" role="menuitem" onClick={() => pick("width")}>
-            Fit width
+            {t("zoom.fitWidth")}
           </button>
           {MENU_ZOOMS.map((z) => (
             <button

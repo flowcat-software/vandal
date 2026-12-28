@@ -1,0 +1,154 @@
+{
+  "languageTag": { "message": "zh-CN" },
+  "extensionDescription": {
+    "message": "截取网页的可见区域、选定区域或整个网页。可以直接复制、保存，或在 Vandal 编辑器中打开。"
+  },
+  "commandPopup": { "message": "打开弹出窗口" },
+  "commandVisible": { "message": "截取可见区域" },
+  "commandRegion": { "message": "截取选定区域" },
+  "commandFull": { "message": "截取整个网页" },
+  "options": { "message": "选项" },
+  "afterCapture": { "message": "截图后" },
+  "showResult": { "message": "显示结果标签页" },
+  "copyToClipboard": { "message": "复制到剪贴板" },
+  "save": { "message": "保存" },
+  "openInVandal": { "message": "在 Vandal 中打开" },
+  "visibleArea": { "message": "可见区域" },
+  "visibleAreaHint": { "message": "当前标签页可见的内容" },
+  "region": { "message": "选定区域" },
+  "regionHint": { "message": "拖动鼠标选择区域" },
+  "fullPage": { "message": "整个网页" },
+  "fullPageHint": { "message": "从上到下截取整个网页" },
+  "captureBlocked": { "message": "无法截取此页面。" },
+  "browserPageBlocked": { "message": "浏览器不允许扩展截取其内置页面。" },
+  "storePageBlocked": { "message": "浏览器不允许扩展截取扩展商店页面。" },
+  "optionsTitle": { "message": "Vandal Screen Capture 选项" },
+  "language": { "message": "语言" },
+  "displayLanguage": { "message": "显示语言" },
+  "languageHint": { "message": "浏览器中的扩展说明和快捷键描述始终跟随浏览器语言。" },
+  "languageSaveFailed": {
+    "message": "无法保存语言设置：$ERROR$",
+    "placeholders": { "error": { "content": "$1" } }
+  },
+  "followBrowser": { "message": "跟随浏览器" },
+  "afterAction": { "message": "执行的操作" },
+  "afterActionHint": { "message": "结果标签页中始终提供其他操作。" },
+  "closeAfterVandal": { "message": "在 Vandal 中打开后关闭结果标签页" },
+  "closeAfterVandalHint": { "message": "关闭此选项可保留结果标签页，以便继续复制或保存。" },
+  "openCapturesIn": { "message": "打开截图的应用" },
+  "openCapturesInHint": { "message": "已同时配置 Vandal 正式版和开发版。" },
+  "lookingForVandal": { "message": "正在查找 Vandal…" },
+  "getVandal": { "message": "获取 Vandal" },
+  "connectedTo": {
+    "message": "已连接到 $APP$ $VERSION$",
+    "placeholders": { "app": { "content": "$1" }, "version": { "content": "$2" } }
+  },
+  "connectedHint": { "message": "可以在该应用的编辑器中打开截图。" },
+  "notInstalled": { "message": "这台电脑上尚未安装 Vandal。" },
+  "notInstalledHint": {
+    "message": "安装后即可在 Vandal 编辑器中打开截图。若刚刚安装，请重启浏览器。"
+  },
+  "saving": { "message": "保存设置" },
+  "askWhereToSave": { "message": "每次都询问保存位置" },
+  "askWhereToSaveHint": { "message": "即使浏览器已设为直接下载，也会询问保存位置。" },
+  "fileName": { "message": "文件名" },
+  "resetTemplate": { "message": "恢复默认值" },
+  "insertToken": { "message": "插入占位符" },
+  "insertNamedToken": {
+    "message": "插入 $TOKEN$",
+    "placeholders": { "token": { "content": "$1" } }
+  },
+  "nextFile": { "message": "下一个文件名：" },
+  "exampleTitle": { "message": "示例网页标题" },
+  "templateHelp": {
+    "message": "用 {yyyy} {MM} {dd} 表示日期，{HH} {mm} {ss} 表示时间，{title} 和 {domain} 表示网页标题和域名，{n} 表示递增序号（{nnn} 对应 001、002…）。"
+  },
+  "hideFixed": { "message": "固定页眉和底栏只显示一次" },
+  "hideFixedHint": {
+    "message": "页眉只保留在顶部，Cookie 提示条等底栏只保留在底部，避免每一屏都重复出现。"
+  },
+  "keyboardShortcuts": { "message": "快捷键" },
+  "keyboardShortcutsHint": { "message": "扩展的快捷键由浏览器管理。" },
+  "changeShortcuts": { "message": "更改快捷键" },
+  "notSet": { "message": "未设置" },
+  "capture": { "message": "截图" },
+  "captureTitle": { "message": "截图 · $TITLE$", "placeholders": { "title": { "content": "$1" } } },
+  "captureAlt": { "message": "网页截图" },
+  "captureGone": { "message": "这张截图已不可用。截图仅保留一天。" },
+  "copy": { "message": "复制" },
+  "saveAs": { "message": "另存为…" },
+  "zoom": { "message": "缩放" },
+  "fit": { "message": "适应窗口" },
+  "fitWidth": { "message": "适应宽度" },
+  "copyTall": {
+    "message": "图像高度为 $HEIGHT$ 像素。在某些应用中，粘贴可能很慢或无法完成。",
+    "placeholders": { "height": { "content": "$1" } }
+  },
+  "copyAnyway": { "message": "仍要复制" },
+  "cancel": { "message": "取消" },
+  "cancelHint": { "message": "取消" },
+  "copied": { "message": "已复制到剪贴板。" },
+  "openInEditor": {
+    "message": "在 $APP$ 编辑器中打开这张截图",
+    "placeholders": { "app": { "content": "$1" } }
+  },
+  "openedInEditor": {
+    "message": "已在 $APP$ 编辑器中打开。",
+    "placeholders": { "app": { "content": "$1" } }
+  },
+  "closeTab": { "message": "关闭此标签页" },
+  "savedTo": { "message": "已保存到 $PATH$", "placeholders": { "path": { "content": "$1" } } },
+  "showInFolder": { "message": "在文件夹中显示" },
+  "fullPageBusy": { "message": "正在截取整个网页… 按 Esc 停止" },
+  "innerScroller": { "message": "此网页仅在面板内滚动，因此只截取了可见区域。" },
+  "heightLimit": {
+    "message": "网页高度超过 $HEIGHT$ 像素，已在此处停止截图。",
+    "placeholders": { "height": { "content": "$1" } }
+  },
+  "screenshotCopied": { "message": "已复制截图" },
+  "screenshotSaved": { "message": "已保存截图" },
+  "openedIn": { "message": "已在 $APP$ 中打开", "placeholders": { "app": { "content": "$1" } } },
+  "captureFailed": {
+    "message": "无法截取此页面：$ERROR$",
+    "placeholders": { "error": { "content": "$1" } }
+  },
+  "copyFailed": {
+    "message": "无法复制：$ERROR$",
+    "placeholders": { "error": { "content": "$1" } }
+  },
+  "saveFailed": {
+    "message": "无法保存：$ERROR$",
+    "placeholders": { "error": { "content": "$1" } }
+  },
+  "openFailed": {
+    "message": "无法在 Vandal 中打开：$ERROR$",
+    "placeholders": { "error": { "content": "$1" } }
+  },
+  "unknownError": { "message": "未知错误" },
+  "downloadStopped": { "message": "下载已停止" },
+  "hostUnavailable": { "message": "尚未安装 Vandal，无法在其编辑器中打开截图。" },
+  "hostRefused": {
+    "message": "$APP$ 拒绝了这张截图",
+    "placeholders": { "app": { "content": "$1" } }
+  },
+  "hostUnreachable": {
+    "message": "无法连接到 $APP$：$ERROR$",
+    "placeholders": { "app": { "content": "$1" }, "error": { "content": "$2" } }
+  },
+  "connectionClosed": { "message": "连接已关闭" },
+  "devNotRunning": { "message": "Vandal Dev 尚未运行。请使用 npm run tauri:dev 启动。" },
+  "messageTooLarge": { "message": "消息过大" },
+  "badMessage": {
+    "message": "消息格式有误：$ERROR$",
+    "placeholders": { "error": { "content": "$1" } }
+  },
+  "chunkBeforeBegin": { "message": "截图传输开始前收到了数据块" },
+  "endBeforeBegin": { "message": "截图传输开始前收到了结束消息" },
+  "badImageData": { "message": "图像数据无效" },
+  "imageTooLarge": { "message": "图像过大" },
+  "notPng": { "message": "图像格式不是 PNG" },
+  "startFailed": {
+    "message": "无法启动 Vandal：$ERROR$",
+    "placeholders": { "error": { "content": "$1" } }
+  }
+}

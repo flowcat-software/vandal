@@ -1,3 +1,4 @@
+import { useTranslation } from "../shared/i18n";
 import { useEffect, useRef, useState } from "react";
 import { useDoc } from "../markup/model/store";
 import { resizeImage } from "./imageVersions";
@@ -28,6 +29,7 @@ export function ResizeOptions() {
 }
 
 function ResizeBar({ base }: { base: Size }) {
+  const t = useTranslation();
   const [unit, setUnit] = useState<ResizeUnit>("px");
   const [locked, setLocked] = useState(true);
   const [fields, setFields] = useState<ResizeFields>(() => fieldsFor(base, base, "px"));
@@ -87,7 +89,9 @@ function ResizeBar({ base }: { base: Size }) {
       ref={side === "width" ? widthRef : undefined}
       className={styles.colorField}
       inputMode="decimal"
-      aria-label={`${side === "width" ? "Width" : "Height"} (${unit === "px" ? "pixels" : "percent"})`}
+      aria-label={t(unit === "px" ? "size.px" : "size.percent", {
+        side: t(side === "width" ? "size.width" : "size.height"),
+      })}
       value={fields[side]}
       disabled={busy}
       onFocus={(e) => e.target.select()}
@@ -103,7 +107,7 @@ function ResizeBar({ base }: { base: Size }) {
   const message = error ?? problem;
   return (
     <div className={styles.options}>
-      <div className={styles.group} role="radiogroup" aria-label="Unit">
+      <div className={styles.group} role="radiogroup" aria-label={t("resize.unit")}>
         {(["px", "%"] as const).map((u) => (
           <button
             key={u}
@@ -114,7 +118,7 @@ function ResizeBar({ base }: { base: Size }) {
             aria-pressed={unit === u}
             onClick={() => setUnitTo(u)}
           >
-            {u === "px" ? "Pixels" : "Percent"}
+            {u === "px" ? t("resize.pixels") : t("resize.percent")}
           </button>
         ))}
       </div>
@@ -123,7 +127,7 @@ function ResizeBar({ base }: { base: Size }) {
           unit after them: the Pixels / Percent switch says it. */}
       <span className={styles.sizePair}>
         <span className={styles.sizeLabel} aria-hidden>
-          W × H
+          {t("size.dimensions")}
         </span>
         {field("width")}
         {field("height")}
@@ -133,8 +137,8 @@ function ResizeBar({ base }: { base: Size }) {
           aria-pressed={locked}
           // Tab goes between the boxes only, for now (sizeTab.ts).
           tabIndex={-1}
-          aria-label="Keep proportions"
-          title={locked ? "Proportions kept: click to set each side" : "Keep proportions"}
+          aria-label={t("resize.keep")}
+          title={locked ? t("resize.unlock") : t("resize.keep")}
           onClick={toggleLock}
         >
           <svg viewBox="0 0 24 24" aria-hidden>
@@ -150,7 +154,10 @@ function ResizeBar({ base }: { base: Size }) {
             <>
               {base.width} × {base.height}
               {/* Set apart, so the line doesn't run together into one gray blur. */}
-              <span className={`${styles.resizeDim} ${styles.resizeArrow}`} aria-label="becomes">
+              <span
+                className={`${styles.resizeDim} ${styles.resizeArrow}`}
+                aria-label={t("resize.becomes")}
+              >
                 →
               </span>
               {size.width} × {size.height} px
@@ -163,11 +170,11 @@ function ResizeBar({ base }: { base: Size }) {
       <button
         type="button"
         className={styles.accentButton}
-        title="Resize (Enter)"
+        title={t("resize.resize") + " (Enter)"}
         disabled={!canApply}
         onClick={() => void apply()}
       >
-        {busy ? "Resizing…" : "Resize"}
+        {busy ? t("resize.busy") : t("resize.resize")}
       </button>
     </div>
   );

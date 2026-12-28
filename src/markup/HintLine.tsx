@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useRef } from "react";
+import { useLanguage } from "../shared/i18n";
 import { useDoc } from "./model/store";
 import { useHintScroll } from "./hintScroll";
 import { chooseHint, parseHint, useHintSources, withShortcuts, type ControlHint } from "./hints";
@@ -19,6 +20,7 @@ export function hint(id: ControlHint): { "data-hint": ControlHint } {
  * show the rest when the pointer rests (`editor.scrollHints`, PLAN 3V.1).
  */
 export function HintLine() {
+  const language = useLanguage();
   const line = useRef<HTMLSpanElement>(null);
   const { hover, drag, mode, overObject, overRedactedWord } = useHintSources();
   const tool = useToolStore((s) => s.tool);
@@ -80,24 +82,27 @@ export function HintLine() {
   }, []);
 
   const text = withShortcuts(
-    chooseHint({
-      hover,
-      drag,
-      mode,
-      tool,
-      selected,
-      textSelected,
-      segmentSelected,
-      stepSelected,
-      calloutSelected,
-      labelTyping,
-      typing,
-      overObject,
-      twoColors,
-      drawingToolsSelect: config.drawingToolsSelect,
-      redactText,
-      overRedactedWord,
-    }),
+    chooseHint(
+      {
+        hover,
+        drag,
+        mode,
+        tool,
+        selected,
+        textSelected,
+        segmentSelected,
+        stepSelected,
+        calloutSelected,
+        labelTyping,
+        typing,
+        overObject,
+        twoColors,
+        drawingToolsSelect: config.drawingToolsSelect,
+        redactText,
+        overRedactedWord,
+      },
+      language,
+    ),
     config.shortcuts,
   );
   useHintScroll(line, text, config.scrollHints);

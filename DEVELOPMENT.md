@@ -107,6 +107,27 @@ same everywhere (`bmloooliddgohojbpadiljacckgdbngm`). The Chrome Web Store insta
 (`glniniimcccgnpgfddfdepdnpbajpnfc`), so the two can sit side by side. Vandal's native messaging
 host only accepts those two IDs (`native_host.rs`, `windows/hooks.nsh`, `scripts/ext-host-dev.mjs`).
 
+## Translating Vandal
+
+Keep English as the fallback. Give each message a stable key and translate whole sentences,
+including the named fields (such as `{count}`). Keep file name tokens, shortcuts, user text and
+settings values intact. A localized heading can change without changing its group's `id`.
+
+- The desktop catalogs live in `src/shared/locales/`. Use `useTranslation()` in components
+  and `t` for a message produced outside React. Settings has its own catalog and search terms.
+  In hints, `[Ctrl+Z]` draws key caps and `{crop?}` drops that part if the shortcut is unset.
+- Native messages live in `src-tauri/locales/`. Use `tr!` for user-facing strings. Keep
+  diagnostics in English and translate native messaging errors at the extension boundary.
+- The extension uses Chrome's `_locales/<locale>/messages.json` under `extension/chrome/public/`.
+  Preserve each placeholder's position. Browser-managed descriptions follow the browser.
+- For a new language, register its display tags and preference in `src-tauri/src/i18n.rs`,
+  run `npm run tauri:dev` to refresh the bindings, and add the catalogs to the desktop
+  translators, hint table and Settings language list. Register the extension's language in
+  `extension/chrome/src/i18n.ts`. Use the language's own name in each selector.
+
+The tests check matching keys and placeholders. Also switch languages with an unsaved edit,
+search for a translated setting, restart and check the tray and extension separately.
+
 ## Build an installer
 
 ```powershell

@@ -1,6 +1,7 @@
 import { arrowGeometry } from "../../markup/geometry";
 import {
   clampHeadShape,
+  headStyleLabel,
   HEAD_LENGTH,
   HEAD_WIDTH,
   MAX_HEAD_LABEL,
@@ -8,6 +9,7 @@ import {
   type HeadStyle,
 } from "../../markup/headStyles";
 import type { ArrowHead, HeadShape } from "../../markup/model/types";
+import { tEnglish, useTranslation } from "../i18n";
 import { PlusIcon } from "../icons";
 import type { ArrowHeadsItem } from "../schema";
 import { useSettingsStore } from "../store";
@@ -23,6 +25,7 @@ import styles from "./controls.module.css";
  * Rust keeps the values within the limits when they're saved.
  */
 export function ArrowHeadsSetting({ item, id, disabled }: ControlProps<ArrowHeadsItem>) {
+  const t = useTranslation();
   const list = useSettingsStore((s) => s.settings!.styles.arrowHeads);
   const set = useSettingsStore((s) => s.set);
   const update = (next: HeadStyle[]) => void set(item.path as never, next as never);
@@ -49,21 +52,33 @@ export function ArrowHeadsSetting({ item, id, disabled }: ControlProps<ArrowHead
         type="button"
         className={styles.headAdd}
         disabled={disabled || list.length >= MAX_HEAD_STYLES}
-        title={list.length >= MAX_HEAD_STYLES ? `At most ${MAX_HEAD_STYLES} styles` : undefined}
+        title={
+          list.length >= MAX_HEAD_STYLES
+            ? t("settings.style.max", { max: MAX_HEAD_STYLES })
+            : undefined
+        }
         onClick={() =>
           update([
             ...list,
-            { label: `Style ${list.length + 1}`, head: "filled", width: 100, length: 100 },
+            {
+              label: tEnglish("style.number", { number: list.length + 1 }),
+              head: "filled",
+              width: 100,
+              length: 100,
+            },
           ])
         }
       >
         <PlusIcon />
-        Add style
+        {t("settings.style.add")}
       </button>
       <p className={styles.help}>
-        Width and length are a percentage of the regular head: width {HEAD_WIDTH.min}–
-        {HEAD_WIDTH.max}%, length {HEAD_LENGTH.min}–{HEAD_LENGTH.max}%. Arrows you&apos;ve drawn
-        keep their heads when you change a style.
+        {t("settings.style.arrowHelp", {
+          minWidth: HEAD_WIDTH.min,
+          maxWidth: HEAD_WIDTH.max,
+          minLength: HEAD_LENGTH.min,
+          maxLength: HEAD_LENGTH.max,
+        })}
       </p>
     </div>
   );
@@ -86,7 +101,9 @@ function HeadRow({
   onMove: (by: number) => void;
   onRemove: () => void;
 }) {
-  const [label, setLabel] = useDraft(style.label);
+  const t = useTranslation();
+  const displayLabel = headStyleLabel(style, t);
+  const [label, setLabel] = useDraft(displayLabel);
   const [width, setWidth] = useDraft(String(style.width));
   const [length, setLength] = useDraft(String(style.length));
   const num = (text: string, fallback: number) => typedNumber(text, fallback, "%");
@@ -97,22 +114,23 @@ function HeadRow({
   });
   const commit = () => {
     const patch: Partial<HeadStyle> = {};
-    if (label.trim() !== style.label) patch.label = label.trim();
+    if (label.trim() !== displayLabel) patch.label = label.trim();
     if (shape.width !== style.width) patch.width = shape.width;
     if (shape.length !== style.length) patch.length = shape.length;
     if (Object.keys(patch).length) onChange(patch);
     else revert();
   };
   const revert = () => {
-    setLabel(style.label);
+    setLabel(displayLabel);
     setWidth(String(style.width));
     setLength(String(style.length));
   };
   const keys = (e: React.KeyboardEvent) => {
+    if (e.nativeEvent.isComposing) return;
     if (e.key === "Enter") commit();
     if (e.key === "Escape") revert();
   };
-  const name = style.label || `Style ${index + 1}`;
+  const name = displayLabel || t("style.number", { number: index + 1 });
 
   return (
     <div className={styles.styleRow}>
@@ -122,7 +140,7 @@ function HeadRow({
           className={`${styles.input} ${styles.styleLabel}`}
           value={label}
           maxLength={MAX_HEAD_LABEL}
-          aria-label={`Style ${index + 1}: name`}
+          aria-label={t("settings.style.label", { index: index + 1 })}
           spellCheck={false}
           disabled={disabled}
           onChange={(e) => setLabel(e.target.value)}
@@ -131,21 +149,21 @@ function HeadRow({
         />
         <span className={styles.styleFields}>
           <label className={styles.headOpen}>
-            Open
+            {t("settings.style.open")}
             <Switch
               checked={style.head === "open"}
               showState={false}
               disabled={disabled}
-              label={`${name}: open head`}
+              label={t("settings.style.openLabel", { name })}
               onChange={(open) => onChange({ head: open ? "open" : "filled" })}
             />
           </label>
           <span className={styles.styleFieldGroup}>
             <ValueField
-              label="W"
+              label={t("settings.style.width")}
               unit="%"
-              title={`Width (${HEAD_WIDTH.min}–${HEAD_WIDTH.max}%)`}
-              ariaLabel={`${name}: width in percent`}
+              title={t("settings.style.widthRange", HEAD_WIDTH)}
+              ariaLabel={t("settings.style.widthLabel", { name })}
               value={width}
               disabled={disabled}
               onChange={setWidth}
@@ -153,10 +171,10 @@ function HeadRow({
               onKeyDown={keys}
             />
             <ValueField
-              label="L"
+              label={t("settings.style.length")}
               unit="%"
-              title={`Length (${HEAD_LENGTH.min}–${HEAD_LENGTH.max}%)`}
-              ariaLabel={`${name}: length in percent`}
+              title={t("settings.style.lengthRange", HEAD_LENGTH)}
+              ariaLabel={t("settings.style.lengthLabel", { name })}
               value={length}
               disabled={disabled}
               onChange={setLength}
@@ -172,7 +190,7 @@ function HeadRow({
         count={count}
         disabled={disabled}
         canRemove={count > 1}
-        removeTitle="The list needs at least one style"
+        removeTitle={t("settings.style.minimum")}
         onMove={onMove}
         onRemove={onRemove}
       />

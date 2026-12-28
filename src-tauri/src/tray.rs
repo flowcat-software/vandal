@@ -8,6 +8,7 @@ use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent}
 use tauri::{AppHandle, Manager, Wry};
 use tauri_plugin_autostart::ManagerExt;
 
+use crate::i18n::tr;
 use crate::session::Screens;
 use crate::settings::{self, IconAction, Settings};
 use crate::state::AppState;
@@ -29,21 +30,21 @@ fn build_menu(app: &AppHandle, s: &Settings) -> tauri::Result<Menu<Wry>> {
     menu.append(&MenuItem::with_id(
         app,
         "region",
-        "Capture region",
+        tr!("tray.captureRegion"),
         true,
         hk.region.as_deref(),
     )?)?;
     menu.append(&MenuItem::with_id(
         app,
         "window",
-        "Capture window",
+        tr!("tray.captureWindow"),
         true,
         hk.window.as_deref(),
     )?)?;
     let mut monitors = app.state::<AppState>().monitors.read().unwrap().clone();
     if monitors.len() > 1 {
         monitors.sort_by_key(|m| m.display_number().unwrap_or(u32::MAX - 1000 + m.index));
-        let screens = Submenu::with_id(app, "fullscreen-menu", "Capture full screen", true)?;
+        let screens = Submenu::with_id(app, "fullscreen-menu", tr!("tray.captureScreen"), true)?;
         for m in &monitors {
             screens.append(&MenuItem::with_id(
                 app,
@@ -57,7 +58,7 @@ fn build_menu(app: &AppHandle, s: &Settings) -> tauri::Result<Menu<Wry>> {
         menu.append(&MenuItem::with_id(
             app,
             "all-screens",
-            "Capture all screens",
+            tr!("tray.captureAll"),
             true,
             hk.all_screens.as_deref(),
         )?)?;
@@ -65,7 +66,7 @@ fn build_menu(app: &AppHandle, s: &Settings) -> tauri::Result<Menu<Wry>> {
         menu.append(&MenuItem::with_id(
             app,
             "fullscreen",
-            "Capture full screen",
+            tr!("tray.captureScreen"),
             true,
             hk.fullscreen.as_deref(),
         )?)?;
@@ -76,7 +77,7 @@ fn build_menu(app: &AppHandle, s: &Settings) -> tauri::Result<Menu<Wry>> {
     menu.append(&MenuItem::with_id(
         app,
         "color-picker",
-        "Pick a color",
+        tr!("tray.pickColor"),
         true,
         hk.color_picker.as_deref(),
     )?)?;
@@ -84,14 +85,14 @@ fn build_menu(app: &AppHandle, s: &Settings) -> tauri::Result<Menu<Wry>> {
     menu.append(&MenuItem::with_id(
         app,
         "new-editor",
-        "New editor window",
+        tr!("tray.newEditor"),
         true,
         None::<&str>,
     )?)?;
     menu.append(&MenuItem::with_id(
         app,
         "clipboard",
-        "New from clipboard",
+        tr!("tray.newFromClipboard"),
         true,
         None::<&str>,
     )?)?;
@@ -99,7 +100,7 @@ fn build_menu(app: &AppHandle, s: &Settings) -> tauri::Result<Menu<Wry>> {
     menu.append(&MenuItem::with_id(
         app,
         "open",
-        "Open image…",
+        tr!("tray.openImage"),
         true,
         None::<&str>,
     )?)?;
@@ -107,7 +108,7 @@ fn build_menu(app: &AppHandle, s: &Settings) -> tauri::Result<Menu<Wry>> {
     menu.append(&CheckMenuItem::with_id(
         app,
         "autostart",
-        "Launch on login",
+        tr!("tray.launchOnLogin"),
         true,
         s.startup.launch_on_login,
         None::<&str>,
@@ -115,7 +116,7 @@ fn build_menu(app: &AppHandle, s: &Settings) -> tauri::Result<Menu<Wry>> {
     menu.append(&MenuItem::with_id(
         app,
         "settings",
-        "Settings…",
+        tr!("tray.settings"),
         true,
         None::<&str>,
     )?)?;
@@ -125,18 +126,28 @@ fn build_menu(app: &AppHandle, s: &Settings) -> tauri::Result<Menu<Wry>> {
         menu.append(&MenuItem::with_id(
             app,
             "install-update",
-            format!("Restart to update to {}", update.version),
+            tr!("tray.restart", version = update.version),
             true,
             None::<&str>,
         )?)?;
     }
-    menu.append(&MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?)?;
+    menu.append(&MenuItem::with_id(
+        app,
+        "quit",
+        tr!("tray.quit"),
+        true,
+        None::<&str>,
+    )?)?;
     Ok(menu)
 }
 
 fn tooltip(app: &AppHandle, s: &Settings) -> String {
     match &s.hotkeys.region {
-        Some(h) => format!("{} ({h} to capture)", crate::product_name(app)),
+        Some(h) => tr!(
+            "tray.tooltip",
+            product = crate::product_name(app),
+            shortcut = h
+        ),
         None => crate::product_name(app),
     }
 }

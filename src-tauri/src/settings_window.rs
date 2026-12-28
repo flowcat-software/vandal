@@ -1,5 +1,6 @@
 //! The settings window (PLAN §4.1): 0–1 instance, created on demand.
 
+use crate::i18n::tr;
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
@@ -10,6 +11,10 @@ use windows::Win32::Foundation::HWND;
 use windows::Win32::UI::WindowsAndMessaging::{SetWindowLongPtrW, GWLP_HWNDPARENT};
 
 pub const LABEL: &str = "settings";
+
+pub fn title(app: &AppHandle) -> String {
+    tr!("window.settings", product = crate::product_name(app))
+}
 
 /// Rust → the settings window: show this page (a section id, e.g. "about").
 #[derive(Debug, Clone, Serialize, Deserialize, Type, Event)]
@@ -47,7 +52,7 @@ fn open_at(app: &AppHandle, page: Option<&str>) {
     std::thread::spawn(move || {
         let builder = WebviewWindowBuilder::new(&app, LABEL, WebviewUrl::App(url.into()));
         let built = crate::appearance::themed(&app, builder)
-            .title(format!("{} Settings", crate::product_name(&app)))
+            .title(title(&app))
             .inner_size(920.0, 680.0)
             .min_inner_size(640.0, 460.0)
             .center()

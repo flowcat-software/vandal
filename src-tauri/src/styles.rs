@@ -2,6 +2,7 @@
 //! palette, line width and per-tool overrides, stored in settings. The page
 //! renders each picker from its spec; Rust only keeps the specs sane.
 
+use crate::i18n::tr;
 use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
@@ -552,13 +553,13 @@ impl Styles {
 
     /// Add `color` to the presets `tool` uses (the custom picker's "Save as preset").
     pub fn add_preset(&mut self, tool: &str, color: &str) -> Result<(), String> {
-        let color = normalize_color(color).ok_or_else(|| format!("Not a color: {color}"))?;
+        let color = normalize_color(color).ok_or_else(|| tr!("palette.invalid", color = color))?;
         let palette = self.palette_mut(tool);
         if palette.contains(&color) {
-            return Err("That color is already a preset.".into());
+            return Err(tr!("palette.duplicate").into());
         }
         if palette.len() >= MAX_PRESETS {
-            return Err(format!("The palette is full ({MAX_PRESETS} colors)."));
+            return Err(tr!("palette.full", limit = MAX_PRESETS));
         }
         palette.push(color);
         Ok(())
@@ -574,22 +575,22 @@ impl Styles {
     ) -> Result<(), String> {
         let palette = self.palette_mut(tool);
         if index >= palette.len() {
-            return Err("That preset no longer exists.".into());
+            return Err(tr!("palette.missing").into());
         }
         match color {
-            None if palette.len() == 1 => Err("The palette needs at least one color.".into()),
+            None if palette.len() == 1 => Err(tr!("palette.lastColor").into()),
             None => {
                 palette.remove(index);
                 Ok(())
             }
             Some(c) => {
-                let c = normalize_color(c).ok_or_else(|| format!("Not a color: {c}"))?;
+                let c = normalize_color(c).ok_or_else(|| tr!("palette.invalid", color = c))?;
                 if palette
                     .iter()
                     .enumerate()
                     .any(|(i, p)| i != index && *p == c)
                 {
-                    return Err("That color is already a preset.".into());
+                    return Err(tr!("palette.duplicate").into());
                 }
                 palette[index] = c;
                 Ok(())

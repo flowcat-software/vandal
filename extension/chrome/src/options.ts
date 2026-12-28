@@ -2,6 +2,7 @@
 // chrome.storage.sync; the popup and result tab read it from there.
 
 import { DEFAULT_TEMPLATE, renderName } from "./filename";
+import { LANGUAGES, getI18n, languageChoice, translatePage } from "./i18n";
 import {
   AFTER_CAPTURE,
   type AfterCapture,
@@ -12,13 +13,13 @@ import {
 } from "./settings";
 
 import { COMMAND_LABELS, getShortcuts, openShortcutSettings } from "./shortcuts";
-import { vandalStatus } from "./vandal";
+import { hostError, vandalStatus } from "./vandal";
 
 const TOKENS = ["{title}", "{domain}", "{yyyy}", "{MM}", "{dd}", "{HH}", "{mm}", "{ss}", "{nnn}"];
-/** The page the preview pretends to have captured. */
-const SAMPLE = { title: "Example page title", url: "https://example.com/" };
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const language = $<HTMLSelectElement>("language");
+const languageError = $("languageError");
 const after = $<HTMLSelectElement>("afterCapture");
 const saveAs = $<HTMLButtonElement>("saveAs");
 const hideFixed = $<HTMLButtonElement>("hideFixed");
@@ -28,17 +29,29 @@ const template = $<HTMLInputElement>("template");
 const reset = $<HTMLButtonElement>("resetTemplate");
 
 const settings = await getSettings();
+let { lang, t } = await getI18n(settings.language);
+translatePage({ lang, t });
+for (const [value, name] of Object.entries(LANGUAGES)) {
+  const option = new Option(name, value);
+  option.lang = value;
+  language.add(option);
+}
+language.value = settings.language;
 const number = await nextNumber();
 
 // Fresh here: someone checking may have just installed Vandal.
 const status = await vandalStatus(true);
-for (const { value, label } of AFTER_CAPTURE) {
-  if (value !== "vandal" || status.target || settings.afterCapture === "vandal")
-    after.add(new Option(label, value));
+function showAfter(selected: AfterCapture) {
+  after.replaceChildren();
+  for (const { value, label } of AFTER_CAPTURE) {
+    if (value !== "vandal" || status.target || selected === "vandal")
+      after.add(new Option(t(label), value));
+  }
+  after.value = selected;
 }
 
 function fill(s: Settings) {
-  after.value = s.afterCapture;
+  showAfter(s.afterCapture);
   saveAs.setAttribute("aria-checked", String(s.saveAs));
   hideFixed.setAttribute("aria-checked", String(s.hideFixed));
   closeAfterVandal.setAttribute("aria-checked", String(s.closeAfterVandal));
@@ -48,7 +61,12 @@ function fill(s: Settings) {
 fill(settings);
 
 function preview() {
-  const name = renderName(template.value, { date: new Date(), ...SAMPLE, n: number });
+  const name = renderName(template.value, {
+    date: new Date(),
+    title: t("exampleTitle"),
+    url: "https://example.com/",
+    n: number,
+  });
   $("preview").textContent = `${name}.png`;
   reset.hidden = template.value === DEFAULT_TEMPLATE;
 }
@@ -60,6 +78,19 @@ function saveSoon(changes: Partial<Settings>) {
   saveTimer = window.setTimeout(() => void setSettings(changes), 300);
 }
 
+language.disabled = false;
+language.addEventListener("change", async () => {
+  const choice = languageChoice(language.value);
+  languageError.hidden = true;
+  try {
+    await setSettings({ language: choice });
+  } catch (e) {
+    if (language.value !== choice) return;
+    language.value = settings.language;
+    languageError.textContent = t("languageSaveFailed", e instanceof Error ? e.message : String(e));
+    languageError.hidden = false;
+  }
+});
 after.addEventListener("change", () => {
   void setSettings({ afterCapture: after.value as AfterCapture });
 });
@@ -83,18 +114,17 @@ function showVandal() {
   dot.className = target ? "dot" : "dot off";
   const text = document.createElement("span");
   if (target) {
-    text.append(`Connected to ${target.name} ${target.version}`);
+    text.append(t("connectedTo", target.name, target.version));
     const small = document.createElement("small");
-    small.textContent = "Captures can open in its editor.";
+    small.textContent = t("connectedHint");
     text.append(small);
   } else if (status.problem) {
     // Registered but refusing, e.g. a dev build that isn't running.
-    text.append(status.problem);
+    text.append(hostError(status.problem, t));
   } else {
-    text.append("Vandal isn't installed on this PC.");
+    text.append(t("notInstalled"));
     const small = document.createElement("small");
-    small.textContent =
-      "Install it to open captures in its editor. If you just installed it, restart the browser.";
+    small.textContent = t("notInstalledHint");
     text.append(small);
   }
   line.replaceChildren(dot, text);
@@ -127,7 +157,7 @@ for (const token of TOKENS) {
   const chip = document.createElement("button");
   chip.type = "button";
   chip.textContent = token;
-  chip.title = `Insert ${token}`;
+  chip.title = t("insertNamedToken", token);
   chip.addEventListener("click", () => {
     template.setRangeText(token, template.selectionStart ?? 0, template.selectionEnd ?? 0, "end");
     template.focus();
@@ -136,9 +166,27 @@ for (const token of TOKENS) {
   tokens.append(chip);
 }
 
-// The popup can change After capture while this page is open.
+// Sync language changes in place so the file name and its pending save survive.
+async function changeLanguage(value: unknown) {
+  const choice = languageChoice(value ?? "system");
+  settings.language = choice;
+  languageError.hidden = true;
+  language.value = choice;
+  const next = await getI18n(choice);
+  if (language.value !== choice) return;
+  ({ lang, t } = next);
+  translatePage(next);
+  showAfter(after.value as AfterCapture);
+  showVandal();
+  for (const chip of tokens.querySelectorAll("button"))
+    chip.title = t("insertNamedToken", chip.textContent ?? "");
+  preview();
+  void showShortcuts();
+}
+
 chrome.storage.sync.onChanged.addListener((changes) => {
   if (changes.afterCapture) after.value = changes.afterCapture.newValue as AfterCapture;
+  if (changes.language) void changeLanguage(changes.language.newValue);
 });
 
 // Keyboard shortcuts: refreshed when the page comes back into view, e.g.
@@ -147,10 +195,10 @@ async function showShortcuts() {
   const shortcuts = await getShortcuts();
   const rows = Object.entries(COMMAND_LABELS).flatMap(([name, label]) => {
     const key = document.createElement("kbd");
-    key.textContent = shortcuts[name] || "Not set";
+    key.textContent = shortcuts[name] || t("notSet");
     key.classList.toggle("unset", !shortcuts[name]);
     const text = document.createElement("span");
-    text.textContent = label;
+    text.textContent = t(label);
     return [text, key];
   });
   $("keys").replaceChildren(...rows);

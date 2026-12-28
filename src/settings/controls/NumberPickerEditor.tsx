@@ -1,6 +1,7 @@
 import { useRef, useState, type MouseEvent } from "react";
 import { NumberPickerControl } from "../../markup/NumberPickerControl";
 import type { NumberPicker } from "../../shared/ipc";
+import { useTranslation, type Translate } from "../i18n";
 import type { NumberPickerItem } from "../schema";
 import {
   cleanValues,
@@ -21,11 +22,11 @@ import markup from "../../markup/options.module.css";
 import { PlusIcon, RemoveIcon } from "../icons";
 import styles from "./controls.module.css";
 
-const CONTROLS: ChoiceOption<PickerControl>[] = [
-  { value: "buttons", label: "Buttons" },
-  { value: "dropdown", label: "Dropdown" },
-  { value: "stepped", label: "Stepped slider" },
-  { value: "slider", label: "Slider" },
+const pickerControls = (t: Translate): ChoiceOption<PickerControl>[] => [
+  { value: "buttons", label: t("settings.picker.buttons") },
+  { value: "dropdown", label: t("settings.picker.dropdown") },
+  { value: "stepped", label: t("settings.picker.stepped") },
+  { value: "slider", label: t("settings.picker.slider") },
 ];
 
 /** A number picker setting (line width, font size): its spec at `item.path`. */
@@ -84,6 +85,8 @@ export function NumberPickerEditor({
   disabled,
   onChange,
 }: EditorProps) {
+  const t = useTranslation();
+  const controls = pickerControls(t);
   // The list in use before switching to the slider, to bring it back.
   const remembered = useRef<number[] | undefined>(undefined);
   const [previewValue, setPreviewValue] = useState(() => valuesOf(picker)[0]);
@@ -101,8 +104,8 @@ export function NumberPickerEditor({
     <div className={styles.controlGroup}>
       <Segmented
         id={id}
-        label={`${label}: control`}
-        options={noButtons ? CONTROLS.filter((c) => c.value !== "buttons") : CONTROLS}
+        label={t("settings.picker.control", { label })}
+        options={noButtons ? controls.filter((c) => c.value !== "buttons") : controls}
         value={picker.control}
         disabled={disabled}
         onChange={setControl}
@@ -129,7 +132,7 @@ export function NumberPickerEditor({
       )}
       {/* The options bar's context, which the editor's pickers are styled for. */}
       <div className={`${styles.pickerPreview} ${markup.options}`}>
-        <span className={styles.help}>Preview</span>
+        <span className={styles.help}>{t("settings.picker.preview")}</span>
         <NumberPickerControl
           picker={picker}
           value={previewValue}
@@ -168,6 +171,7 @@ function ValueList({
   disabled?: boolean;
   onChange: (values: number[]) => void;
 }) {
+  const t = useTranslation();
   // With `zero`, the 0 stays and one other value must too.
   const removable = values.length > (zero ? 2 : 1);
   return (
@@ -201,8 +205,8 @@ function ValueList({
         <button
           type="button"
           className={styles.addValue}
-          aria-label={`Add a ${label.toLowerCase()} value`}
-          title="Add a value"
+          aria-label={t("settings.picker.addLabel", { label: label.toLowerCase() })}
+          title={t("settings.picker.add")}
           disabled={disabled}
           onClick={() => onChange(cleanValues([...values, nextValue(values)], zero))}
         >
@@ -210,7 +214,7 @@ function ValueList({
         </button>
       )}
       <span className={styles.help}>
-        {values.length} of {MAX_VALUES}
+        {t("settings.picker.count", { count: values.length, max: MAX_VALUES })}
       </span>
     </div>
   );
@@ -248,6 +252,7 @@ function ValueField({
   onCommit: (value: number) => void;
   onRemove?: () => void;
 }) {
+  const t = useTranslation();
   const [draft, setDraft] = useDraft(String(value));
   const commit = () => {
     const n = parseValue(draft);
@@ -255,7 +260,7 @@ function ValueField({
     else onCommit(n);
   };
   return (
-    <span className={styles.valueChip} title={fixed ? "Always offered: square corners" : undefined}>
+    <span className={styles.valueChip} title={fixed ? t("settings.picker.fixed") : undefined}>
       <span className={styles.chipValue} onMouseDown={focusAtEnd}>
         <input
           className={styles.valueInput}
@@ -267,6 +272,7 @@ function ValueField({
           onChange={(e) => setDraft(e.target.value)}
           onBlur={commit}
           onKeyDown={(e) => {
+            if (e.nativeEvent.isComposing) return;
             if (e.key === "Enter") commit();
             if (e.key === "Escape") setDraft(String(value));
           }}
@@ -277,8 +283,8 @@ function ValueField({
         <button
           type="button"
           className={styles.chipRemove}
-          aria-label={`Remove ${value} ${unit}`}
-          title="Remove"
+          aria-label={t("settings.picker.remove", { value, unit })}
+          title={t("common.remove")}
           disabled={disabled}
           onClick={onRemove}
         >
@@ -308,6 +314,7 @@ function RangeFields({
   disabled?: boolean;
   onChange: (min: number, max: number) => void;
 }) {
+  const t = useTranslation();
   const [minText, setMinText] = useDraft(String(min));
   const [maxText, setMaxText] = useDraft(String(max));
   const [lo, hi] = [zero ? 0 : parseValue(minText), parseValue(maxText)];
@@ -326,12 +333,13 @@ function RangeFields({
           className={styles.valueInput}
           value={text}
           inputMode="decimal"
-          aria-label={`${label}: ${name}`}
+          aria-label={t("settings.picker.field", { label, name })}
           readOnly={fixed}
           disabled={disabled}
           onChange={(e) => set(e.target.value)}
           onBlur={commit}
           onKeyDown={(e) => {
+            if (e.nativeEvent.isComposing) return;
             if (e.key === "Enter") commit();
             if (e.key === "Escape") revert();
           }}
@@ -343,10 +351,10 @@ function RangeFields({
   return (
     <div className={styles.stack}>
       <div className={styles.valueList}>
-        <span className={styles.help}>From</span>
-        {field(zero ? "0" : minText, setMinText, "smallest", zero)}
-        <span className={styles.help}>to</span>
-        {field(maxText, setMaxText, "largest")}
+        <span className={styles.help}>{t("settings.picker.from")}</span>
+        {field(zero ? "0" : minText, setMinText, t("settings.picker.smallest"), zero)}
+        <span className={styles.help}>{t("settings.picker.to")}</span>
+        {field(maxText, setMaxText, t("settings.picker.largest"))}
       </div>
       {error && <p className={styles.fieldError}>{error}</p>}
     </div>

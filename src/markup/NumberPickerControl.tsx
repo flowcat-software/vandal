@@ -1,4 +1,5 @@
 import { useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { useTranslation, type Translate } from "../shared/i18n";
 import type { NumberPicker } from "../shared/ipc";
 import { Dropdown } from "./Dropdown";
 import { nearestValue, pickerFraction, slotKey, valueAtFraction } from "./pickers";
@@ -71,9 +72,9 @@ function keyHint(props: Props, i: number): string {
 }
 
 /** " (1…0, ` for the lowest)", with the modifier, for a dropdown's or slider's tooltip. */
-function keysHint(props: Props): string {
+function keysHint(props: Props, t: Translate): string {
   const mod = props.keyModifier ?? "";
-  return props.hints && props.keyModifier !== null ? ` (${mod}1…0, ${mod}\` for the lowest)` : "";
+  return props.hints && props.keyModifier !== null ? t("options.keyRange", { modifier: mod }) : "";
 }
 
 function Line({ width, length }: { width: number; length: number }) {
@@ -118,11 +119,12 @@ function Buttons(props: Props & { values: number[] }) {
 }
 
 function NumberDropdown(props: Props & { values: number[] }) {
+  const t = useTranslation();
   const current = nearestValue(props.picker, props.value);
   return (
     <Dropdown
       className={styles.dropdown}
-      title={`${props.label}${keysHint(props)}`}
+      title={`${props.label}${keysHint(props, t)}`}
       button={
         <>
           {props.lines && <Line width={current} length={18} />}
@@ -161,6 +163,7 @@ function NumberDropdown(props: Props & { values: number[] }) {
 
 /** A free slider, or a stepped one that snaps to the listed values. */
 function Slider(props: Props) {
+  const t = useTranslation();
   const { picker } = props;
   const trackRef = useRef<HTMLDivElement>(null);
   const f = pickerFraction(picker, props.value);
@@ -206,7 +209,7 @@ function Slider(props: Props) {
         role="slider"
         aria-label={props.label}
         aria-valuenow={shown}
-        title={`${props.label}${keysHint(props)}`}
+        title={`${props.label}${keysHint(props, t)}`}
         onPointerDown={onPointerDown}
       >
         <span className={styles.trackBg} />

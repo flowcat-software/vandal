@@ -2,6 +2,8 @@
 // width and height linked while the aspect ratio is locked, and the limits
 // Rust enforces (resample.rs), checked here first so the popover can say why.
 
+import { t } from "../shared/i18n";
+
 export type ResizeUnit = "px" | "%";
 
 export interface Size {
@@ -68,8 +70,11 @@ export function typed(
 /** Why `size` can't be made (as Rust would refuse it), or null. */
 export function sizeProblem(size: Size): string | null {
   if (size.width > MAX_SIDE || size.height > MAX_SIDE)
-    return `A side can be at most ${MAX_SIDE.toLocaleString()} pixels.`;
+    return t("resize.maxSide", { max: MAX_SIDE.toLocaleString() });
   if (size.width * size.height > MAX_PIXELS)
-    return `That's ${Math.round((size.width * size.height) / 1e6)} megapixels; the most is ${MAX_PIXELS / 1e6}.`;
+    return t("resize.maxPixels", {
+      pixels: Math.round((size.width * size.height) / 1e6),
+      max: MAX_PIXELS / 1e6,
+    });
   return null;
 }

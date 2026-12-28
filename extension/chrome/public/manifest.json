@@ -3,7 +3,8 @@
   "name": "Vandal Screen Capture",
   "short_name": "Vandal",
   "version": "0.1.0",
-  "description": "Capture the visible area, a region or a whole web page. Copy it, save it, or open it in Vandal's editor.",
+  "description": "__MSG_extensionDescription__",
+  "default_locale": "en",
   "homepage_url": "https://vandalscreenshot.com",
   "minimum_chrome_version": "116",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAogOmjXxkFkymSdela4L3kVUiGyplqxqtNx1j9nqZCUMLJXtsOUTQ3SX2JL1SwDyS+Dq9TqmawL7dNP1XXBKTNSc0FvIanCUWmaaLGUpxpqoJDc7Nvx710OMZzSNIXmoFsWmUZwSK8y5p01Le0fA0BwYZNkCKqTLdbtYHCQ1Dz1OhPZaPlfgSGOSSDon9exfrD/e3vDSmZCtiRwBmSPvJlnwZumJDJIsXAyjzi9yE/bEO6Ro/8nhz/10l2865VAg4E9j8ri26Sc9OKkE004MGNGK5+mHXNvDpdhgGvaHWp/dMSVBKaLMVb3JARgE4Ft470pl0ROv/7DwQ/SJSKWEBOwIDAQAB",
@@ -25,19 +26,19 @@
   "commands": {
     "_execute_action": {
       "suggested_key": { "default": "Alt+Shift+V" },
-      "description": "Open the popup"
+      "description": "__MSG_commandPopup__"
     },
     "capture-visible": {
       "suggested_key": { "default": "Alt+Shift+S" },
-      "description": "Capture the visible area"
+      "description": "__MSG_commandVisible__"
     },
     "capture-region": {
       "suggested_key": { "default": "Alt+Shift+D" },
-      "description": "Capture a region"
+      "description": "__MSG_commandRegion__"
     },
     "capture-full": {
       "suggested_key": { "default": "Alt+Shift+F" },
-      "description": "Capture the full page"
+      "description": "__MSG_commandFull__"
     }
   },
   "options_ui": {

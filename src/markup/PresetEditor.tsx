@@ -1,3 +1,5 @@
+import { shortcutName } from "./shortcuts";
+import { useTranslation } from "../shared/i18n";
 import { useRef, useState } from "react";
 import { commands } from "../shared/ipc";
 import { ColorPicker } from "./ColorPicker";
@@ -21,14 +23,13 @@ interface Props {
   onClose: () => void;
 }
 
-const capitalized = (s: string) => s[0].toUpperCase() + s.slice(1);
-
 /**
  * Right-click on a preset: change or delete it. This edits the palette only,
  * not what's selected; Enter or Save keeps the change, Esc or a click
  * elsewhere drops it.
  */
 export function PresetEditor({ palette, index, tool, color, onChange, left, onClose }: Props) {
+  const t = useTranslation();
   const original = palette[index];
   const [error, setError] = useState<string | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -58,11 +59,12 @@ export function PresetEditor({ palette, index, tool, color, onChange, left, onCl
       ref={rootRef}
       className={`${styles.menu} ${styles.colorMenu}`}
       role="dialog"
-      aria-label={`Preset ${index + 1}`}
+      aria-label={t("color.preset", { number: index + 1 })}
       {...{ [KEEPS_TEXT_EDITING]: "" }}
     >
       <div className={styles.colorCaption}>
-        Preset {index + 1} · {own ? `${capitalized(tool)} palette` : "Shared palette"}
+        {t("color.preset", { number: index + 1 })} ·{" "}
+        {own ? t("color.toolPalette", { tool: shortcutName(tool, t) }) : t("color.shared")}
       </div>
       <ColorPicker
         value={color}
@@ -77,19 +79,17 @@ export function PresetEditor({ palette, index, tool, color, onChange, left, onCl
           type="button"
           className={`${styles.ghostButton} ${styles.deleteButton}`}
           disabled={palette.length <= 1}
-          title={
-            palette.length <= 1 ? "The palette needs at least one color" : "Delete this preset"
-          }
+          title={palette.length <= 1 ? t("color.last") : t("color.delete")}
           onClick={() => void run(null)}
         >
           <svg viewBox="0 0 24 24" aria-hidden>
             <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-12M9 7V4h6v3" />
           </svg>
-          Delete
+          {t("common.delete")}
         </button>
         <span className={styles.spacer} />
         <button type="button" className={styles.ghostButton} onClick={finish}>
-          Cancel
+          {t("common.cancel")}
         </button>
         <button
           type="button"
@@ -97,7 +97,7 @@ export function PresetEditor({ palette, index, tool, color, onChange, left, onCl
           disabled={!changed}
           onClick={() => void run(color)}
         >
-          Save
+          {t("common.save")}
         </button>
       </div>
     </div>

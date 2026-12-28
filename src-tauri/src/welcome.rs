@@ -6,6 +6,7 @@ use std::time::Duration;
 use tauri::{AppHandle, Manager};
 use tauri_winrt_notification::Toast;
 
+use crate::i18n::tr;
 use crate::{output, session, settings_window, state::AppState};
 
 /// Dev builds only: show the welcome toast now (at launch, or sent to the
@@ -29,12 +30,12 @@ pub fn show(app: &AppHandle) {
     let (line1, line2) = body(&product, region.as_deref());
     let app = app.clone();
     let toast = Toast::new(&output::app_id(&app))
-        .title(&format!("{product} is running"))
+        .title(&tr!("welcome.running", product = product))
         .text1(&line1)
         .text2(&line2)
-        .add_button("Capture now", "capture")
-        .add_button("Settings", "settings")
-        .add_button("Guide", "guide")
+        .add_button(tr!("welcome.captureNow"), "capture")
+        .add_button(tr!("welcome.settings"), "settings")
+        .add_button(tr!("welcome.guide"), "guide")
         .on_activated(move |action| {
             match action.as_deref() {
                 Some("capture") => {
@@ -61,12 +62,12 @@ pub fn show(app: &AppHandle) {
 fn body(product: &str, region: Option<&str>) -> (String, String) {
     match region {
         Some(key) => (
-            format!("Press {key} to capture part of your screen."),
-            format!("{product} lives in the tray by the clock."),
+            tr!("welcome.key", key = key),
+            tr!("welcome.location", product = product),
         ),
         None => (
-            format!("Click the {product} icon in the tray to capture part of your screen."),
-            "It's by the clock.".to_string(),
+            tr!("welcome.click", product = product),
+            tr!("welcome.clock").to_string(),
         ),
     }
 }

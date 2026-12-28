@@ -7,12 +7,13 @@ import type { PageToast } from "./messages";
  *  refuses scripts just doesn't show it. */
 export async function pageToast(
   tabId: number,
+  lang: string,
   text: string,
   kind: PageToast["kind"] = "ok",
 ): Promise<void> {
   try {
     await chrome.scripting.executeScript({ target: { tabId }, files: ["page.js"] });
-    await chrome.tabs.sendMessage(tabId, { type: "toast", text, kind } satisfies PageToast);
+    await chrome.tabs.sendMessage(tabId, { type: "toast", lang, text, kind } satisfies PageToast);
   } catch {
     // The badge still shows it.
   }

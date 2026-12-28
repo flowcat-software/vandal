@@ -9,6 +9,7 @@ use fast_image_resize::{FilterType, PixelType, ResizeAlg, ResizeOptions, Resizer
 
 use crate::compose::{self, RgbaImage};
 use crate::geometry::PhysicalRect;
+use crate::i18n::tr;
 
 /// Largest side a resize may produce.
 pub const MAX_SIDE: u32 = 16_384;
@@ -31,7 +32,7 @@ pub fn resample(
         && crop.x as u64 + crop.width as u64 <= image.width as u64
         && crop.y as u64 + crop.height as u64 <= image.height as u64;
     if !inside {
-        return Err("The crop is outside the image.".into());
+        return Err(tr!("resize.outside").into());
     }
     // Cut out first: the filter would otherwise reach past the crop's edges
     // and pull in pixels you can't see (the image you resize is the visible one).
@@ -39,11 +40,11 @@ pub fn resample(
     let part = if crop == PhysicalRect::new(0, 0, image.width as i32, image.height as i32) {
         image
     } else {
-        visible = compose::crop_rgba(image, crop).ok_or("The crop is empty.")?;
+        visible = compose::crop_rgba(image, crop).ok_or_else(|| tr!("resize.empty"))?;
         &visible
     };
     let src = ImageRef::new(part.width, part.height, &part.rgba, PixelType::U8x4)
-        .map_err(|e| format!("Couldn't read the image: {e}"))?;
+        .map_err(|e| tr!("resize.readFailed", error = e))?;
     let mut dst = Image::new(width, height, PixelType::U8x4);
     let shrinking = (width as u64) * (height as u64) < (part.width as u64) * (part.height as u64);
     let filter = if shrinking {
@@ -54,7 +55,7 @@ pub fn resample(
     let options = ResizeOptions::new().resize_alg(ResizeAlg::Convolution(filter));
     Resizer::new()
         .resize(&src, &mut dst, &options)
-        .map_err(|e| format!("Couldn't resize the image: {e}"))?;
+        .map_err(|e| tr!("resize.failed", error = e))?;
     Ok(RgbaImage {
         width,
         height,
@@ -65,16 +66,16 @@ pub fn resample(
 /// Why `width` × `height` can't be a resize's result, if it can't.
 pub fn check_size(width: u32, height: u32) -> Result<(), String> {
     if width == 0 || height == 0 {
-        return Err("The size must be at least 1 × 1 pixel.".into());
+        return Err(tr!("resize.minimum").into());
     }
     if width > MAX_SIDE || height > MAX_SIDE {
-        return Err(format!("A side can be at most {MAX_SIDE} pixels."));
+        return Err(tr!("resize.maxSide", limit = MAX_SIDE));
     }
     if width as u64 * height as u64 > MAX_PIXELS {
-        return Err(format!(
-            "That's {:.0} megapixels; the most is {}.",
-            width as f64 * height as f64 / 1e6,
-            MAX_PIXELS / 1_000_000
+        return Err(tr!(
+            "resize.maxPixels",
+            size = format_args!("{:.0}", width as f64 * height as f64 / 1e6),
+            limit = MAX_PIXELS / 1_000_000
         ));
     }
     Ok(())

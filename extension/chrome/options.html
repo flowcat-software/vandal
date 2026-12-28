@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <title>Vandal Screen Capture options</title>
+    <title data-i18n="optionsTitle"></title>
     <link rel="icon" href="/icons/32.png" />
     <link rel="stylesheet" href="./src/ui.css" />
   </head>
@@ -10,23 +10,39 @@
     <main class="opt">
       <header class="opt-head">
         <img src="/icons/48.png" width="28" height="28" alt="" />
-        <h1>Vandal Screen Capture options</h1>
+        <h1 data-i18n="optionsTitle"></h1>
       </header>
 
+      <section class="group" aria-labelledby="language-h">
+        <h2 id="language-h" data-i18n="language"></h2>
+        <div class="card">
+          <div class="row">
+            <label class="lbl" for="language">
+              <span data-i18n="displayLanguage"></span>
+              <small data-i18n="languageHint"></small>
+              <small id="languageError" role="alert" hidden></small>
+            </label>
+            <select class="ctl" id="language" disabled>
+              <option value="system" data-i18n="followBrowser"></option>
+            </select>
+          </div>
+        </div>
+      </section>
+
       <section class="group" aria-labelledby="after-h">
-        <h2 id="after-h">After capture</h2>
+        <h2 id="after-h" data-i18n="afterCapture"></h2>
         <div class="card">
           <div class="row">
             <label class="lbl" for="afterCapture">
-              What happens next
-              <small>The other actions are always in the result tab.</small>
+              <span data-i18n="afterAction"></span>
+              <small data-i18n="afterActionHint"></small>
             </label>
             <select class="ctl" id="afterCapture"></select>
           </div>
           <div class="row" id="closeRow" hidden>
             <span class="lbl" id="closeAfterVandal-l">
-              Close the result tab after Open in Vandal
-              <small>Off keeps it open for copying or saving too.</small>
+              <span data-i18n="closeAfterVandal"></span>
+              <small data-i18n="closeAfterVandalHint"></small>
             </span>
             <button
               class="toggle"
@@ -37,14 +53,14 @@
           </div>
           <div class="row" id="hostRow" hidden>
             <label class="lbl" for="vandalHost">
-              Open captures in
-              <small>Both an installed Vandal and a dev build are set up.</small>
+              <span data-i18n="openCapturesIn"></span>
+              <small data-i18n="openCapturesInHint"></small>
             </label>
             <select class="ctl" id="vandalHost"></select>
           </div>
           <div class="row">
             <span class="lbl status" id="vandalStatus">
-              <i class="dot off"></i><span>Looking for Vandal…</span>
+              <i class="dot off"></i><span data-i18n="lookingForVandal"></span>
             </span>
             <a
               class="btn"
@@ -53,48 +69,42 @@
               target="_blank"
               rel="noopener"
               hidden
-              >Get Vandal</a
-            >
+              data-i18n="getVandal"
+            ></a>
           </div>
         </div>
       </section>
 
       <section class="group" aria-labelledby="save-h">
-        <h2 id="save-h">Saving</h2>
+        <h2 id="save-h" data-i18n="saving"></h2>
         <div class="card">
           <div class="row">
             <span class="lbl" id="saveAs-l">
-              Ask where to save each time
-              <small>Even when the browser saves downloads without asking.</small>
+              <span data-i18n="askWhereToSave"></span>
+              <small data-i18n="askWhereToSaveHint"></small>
             </span>
             <button class="toggle" id="saveAs" role="switch" aria-labelledby="saveAs-l"></button>
           </div>
           <div class="row stack">
             <div class="lbl-line">
-              <label class="lbl" for="template">File name</label>
-              <button class="link" id="resetTemplate" hidden>Reset to default</button>
+              <label class="lbl" for="template" data-i18n="fileName"></label>
+              <button class="link" id="resetTemplate" data-i18n="resetTemplate" hidden></button>
             </div>
             <input class="ctl mono" id="template" spellcheck="false" />
-            <div class="tokens" id="tokens" aria-label="Insert a token"></div>
-            <p class="note">Next file: <b id="preview"></b></p>
-            <p class="note">
-              Use {yyyy} {MM} {dd} for the date, {HH} {mm} {ss} for the time, {title} and {domain}
-              for the page, and {n} for a number that counts up ({nnn} gives 001, 002…).
-            </p>
+            <div class="tokens" id="tokens" data-i18n-aria-label="insertToken"></div>
+            <p class="note"><span data-i18n="nextFile"></span> <b id="preview"></b></p>
+            <p class="note" data-i18n="templateHelp"></p>
           </div>
         </div>
       </section>
 
       <section class="group" aria-labelledby="full-h">
-        <h2 id="full-h">Full page</h2>
+        <h2 id="full-h" data-i18n="fullPage"></h2>
         <div class="card">
           <div class="row">
             <span class="lbl" id="hideFixed-l">
-              Show sticky headers and bars only once
-              <small
-                >Headers stay at the top and bottom bars such as cookie banners at the bottom,
-                instead of repeating on every screen.</small
-              >
+              <span data-i18n="hideFixed"></span>
+              <small data-i18n="hideFixedHint"></small>
             </span>
             <button
               class="toggle"
@@ -107,12 +117,12 @@
       </section>
 
       <section class="group" aria-labelledby="keys-h">
-        <h2 id="keys-h">Keyboard shortcuts</h2>
+        <h2 id="keys-h" data-i18n="keyboardShortcuts"></h2>
         <div class="card">
           <div class="keys" id="keys"></div>
           <div class="row">
-            <span class="lbl"><small>The browser manages extension shortcuts.</small></span>
-            <button class="btn" id="changeKeys">Change shortcuts</button>
+            <span class="lbl"><small data-i18n="keyboardShortcutsHint"></small></span>
+            <button class="btn" id="changeKeys" data-i18n="changeShortcuts"></button>
           </div>
         </div>
       </section>

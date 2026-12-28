@@ -4,9 +4,10 @@
 
 import { captureName, saveImage } from "./downloads";
 import { usesNumber } from "./filename";
+import { getI18n, languageChoice, translatePage } from "./i18n";
 import { countNumber, getSettings, nextNumber } from "./settings";
 import { getCapture } from "./store";
-import { openInVandal, unavailableText, vandalStatus } from "./vandal";
+import { type VandalStatus, openInVandal, unavailableText, vandalStatus } from "./vandal";
 
 /** Above this height Copy warns first: huge images paste slowly, if at all. */
 const COPY_WARN_HEIGHT = 20_000;
@@ -19,6 +20,7 @@ const nameInput = $<HTMLInputElement>("name");
 const shot = $<HTMLImageElement>("shot");
 const stage = $<HTMLElement>("stage");
 const toastEl = $<HTMLDivElement>("toast");
+let toastTimer: number | undefined;
 const buttons = [
   $<HTMLButtonElement>("copy"),
   $<HTMLButtonElement>("save"),
@@ -26,18 +28,43 @@ const buttons = [
   $<HTMLButtonElement>("vandal"),
 ];
 
-const [captureId, query] = location.hash.slice(1).split("&", 2);
-const extras = new URLSearchParams(query);
+const settings = await getSettings();
+let { lang, t } = await getI18n(settings.language);
+translatePage({ lang, t });
+const [captureId, ...query] = location.hash.slice(1).split("&");
+const extras = new URLSearchParams(query.join("&"));
 const errorText = extras.get("error");
 const note = extras.get("note");
 const capture = await getCapture(captureId);
+let status: VandalStatus | undefined;
+function translateCapture() {
+  if (capture?.title) document.title = t("captureTitle", capture.title);
+  if (!status) return;
+  const vandal = $("vandal");
+  if (status.target) {
+    vandal.title = t("openInEditor", status.target.name);
+  } else {
+    vandal.title = unavailableText(status, t);
+    $("noVandalText").textContent = vandal.title;
+  }
+}
+
+chrome.storage.sync.onChanged.addListener(async (changes) => {
+  if (!changes.language) return;
+  const choice = languageChoice(changes.language.newValue ?? "system");
+  settings.language = choice;
+  const next = await getI18n(choice);
+  if (choice !== settings.language) return;
+  ({ lang, t } = next);
+  translatePage(next);
+  translateCapture();
+});
 if (!capture) {
   $("gone").hidden = false;
   $("zoom").hidden = true;
   nameInput.disabled = true;
   buttons.forEach((b) => (b.disabled = true));
 } else {
-  const settings = await getSettings();
   let number = await nextNumber();
   const name = () => captureName(capture, settings.template, number);
   nameInput.value = name();
@@ -46,9 +73,9 @@ if (!capture) {
     $("note").textContent = note;
     $("note").hidden = false;
   }
-  document.title = capture.title ? `Capture · ${capture.title}` : "Capture";
+  translateCapture();
 
-  const fmt = new Intl.NumberFormat();
+  const fmt = new Intl.NumberFormat(lang);
   const mb = capture.blob.size / (1024 * 1024);
   $("dims").textContent =
     `${fmt.format(capture.width)} × ${fmt.format(capture.height)} px · ` +
@@ -68,51 +95,43 @@ if (!capture) {
 
   $("copy").addEventListener("click", () => {
     if (capture.height <= COPY_WARN_HEIGHT) return void copy();
-    toast(
-      `This image is ${fmt.format(capture.height)} px tall, so pasting it may be slow or fail in some apps.`,
-      [
-        { label: "Copy anyway", primary: true, run: copy },
-        { label: "Cancel", run: () => (toastEl.hidden = true) },
-      ],
-    );
+    toast(t("copyTall", fmt.format(capture.height)), [
+      { label: t("copyAnyway"), primary: true, run: copy },
+      { label: t("cancel"), run: () => (toastEl.hidden = true) },
+    ]);
   });
 
   async function copy() {
     try {
       await navigator.clipboard.write([new ClipboardItem({ "image/png": capture!.blob })]);
-      toast("Copied to the clipboard.");
+      toast(t("copied"));
     } catch (e) {
-      toast(`Couldn't copy: ${e instanceof Error ? e.message : String(e)}`, [], "error");
+      toast(t("copyFailed", e instanceof Error ? e.message : String(e)), [], "error");
     }
   }
 
   // Open in Vandal: the main action when Vandal answers; otherwise shown
   // disabled with a notice, so people learn it exists.
   const vandal = $<HTMLButtonElement>("vandal");
-  void vandalStatus().then((status) => {
+  void vandalStatus().then((answer) => {
+    status = answer;
+    translateCapture();
     const { target } = status;
     if (!target) {
-      vandal.title = unavailableText(status);
-      $("noVandalText").textContent = unavailableText(status);
       // Get Vandal only when it isn't installed (not when it's just not running).
       $("getVandal").hidden = status.problem !== undefined;
       $("noVandal").hidden = false;
       return;
     }
     vandal.disabled = false;
-    vandal.title = `Open this capture in ${target.name}'s editor`;
     vandal.classList.add("primary");
     $("save").classList.remove("primary");
     vandal.addEventListener("click", async () => {
       vandal.disabled = true;
       try {
-        await openInVandal(target, capture.blob, capture.title);
+        await openInVandal(target, capture.blob, capture.title, t);
       } catch (e) {
-        toast(
-          `Couldn't open it in Vandal: ${e instanceof Error ? e.message : String(e)}`,
-          [],
-          "error",
-        );
+        toast(t("openFailed", e instanceof Error ? e.message : String(e)), [], "error");
         return;
       } finally {
         vandal.disabled = false;
@@ -121,8 +140,8 @@ if (!capture) {
         const tab = await chrome.tabs.getCurrent();
         if (tab?.id !== undefined) return void chrome.tabs.remove(tab.id);
       }
-      toast(`Opened in ${target.name}'s editor.`, [
-        { label: "Close this tab", run: () => window.close() },
+      toast(t("openedInEditor", target.name), [
+        { label: t("closeTab"), run: () => window.close() },
       ]);
     });
   });
@@ -132,10 +151,10 @@ if (!capture) {
 
   async function save(saveAs: boolean) {
     const url = URL.createObjectURL(capture!.blob);
-    const saved = await saveImage(url, nameInput.value, saveAs);
+    const saved = await saveImage(url, nameInput.value, saveAs, t);
     URL.revokeObjectURL(url);
     if (!saved.ok) {
-      if (saved.error) toast(`Couldn't save: ${saved.error}`, [], "error");
+      if (saved.error) toast(t("saveFailed", saved.error), [], "error");
       return;
     }
     // The number counts up only when it was used as the template made it.
@@ -144,8 +163,8 @@ if (!capture) {
       number += 1;
       nameInput.value = name();
     }
-    toast(`Saved to ${saved.path}`, [
-      { label: "Show in folder", run: () => chrome.downloads.show(saved.id) },
+    toast(t("savedTo", saved.path), [
+      { label: t("showInFolder"), run: () => chrome.downloads.show(saved.id) },
     ]);
   }
 }
@@ -180,8 +199,6 @@ interface ToastAction {
   primary?: boolean;
   run: () => unknown;
 }
-
-let toastTimer: number | undefined;
 
 function toast(text: string, actions: ToastAction[] = [], kind: "ok" | "error" = "ok") {
   clearTimeout(toastTimer);

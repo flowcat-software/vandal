@@ -6,6 +6,7 @@
 //!
 //! Rects are half-open: a rect covers `x..x+width` and `y..y+height`.
 
+use crate::i18n::tr;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
@@ -182,9 +183,13 @@ impl MonitorInfo {
     /// For the tray's full-screen submenu: "Screen 2 (main) · 2560 × 1440".
     pub fn label(&self) -> String {
         let n = self.display_number().unwrap_or(self.index + 1);
-        let main = if self.is_primary { " (main)" } else { "" };
+        let key = if self.is_primary {
+            "tray.primaryMonitor"
+        } else {
+            "tray.monitor"
+        };
         let r = self.physical_bounds;
-        format!("Screen {n}{main} · {} × {}", r.width, r.height)
+        tr!(key, number = n, width = r.width, height = r.height)
     }
 
     /// CSS point on this monitor's overlay → virtual-desktop physical pixel.

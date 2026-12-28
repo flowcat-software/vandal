@@ -1,3 +1,4 @@
+import { useTranslation } from "../shared/i18n";
 import { useEffect, useRef, useState } from "react";
 import { commands } from "../shared/ipc";
 import { ColorPicker } from "./ColorPicker";
@@ -49,6 +50,7 @@ export function CustomColor({
   onPick,
   startOpen = false,
 }: Props) {
+  const t = useTranslation();
   const [open, setOpen] = useState(startOpen);
   const [error, setError] = useState<string | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -117,10 +119,10 @@ export function CustomColor({
 
   const full = palette.length >= MAX_PRESETS;
   const saveTitle = isPreset
-    ? "This color is already a preset"
+    ? t("color.exists")
     : full
-      ? `The palette is full (${MAX_PRESETS} colors)`
-      : "Add this color to the presets";
+      ? t("color.full", { count: MAX_PRESETS })
+      : t("color.add");
 
   const save = async () => {
     try {
@@ -152,8 +154,8 @@ export function CustomColor({
         aria-pressed={selected ?? !isPreset}
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-label="Custom color"
-        title={custom && isPreset ? "Custom color (click again to change it)" : "Custom color"}
+        aria-label={t("color.custom")}
+        title={custom && isPreset ? t("color.editCustom") : t("color.custom")}
         // Like a preset while it isn't in use; once it is, a click opens the picker.
         onClick={() => {
           if (open) close(true);
@@ -170,7 +172,7 @@ export function CustomColor({
           ref={menuRef}
           className={`${styles.menu} ${styles.colorMenu}`}
           role="dialog"
-          aria-label="Custom color"
+          aria-label={t("color.custom")}
         >
           <ColorPicker
             value={value}
@@ -188,10 +190,10 @@ export function CustomColor({
               title={saveTitle}
               onClick={() => void save()}
             >
-              Save as preset
+              {t("color.savePreset")}
             </button>
             <button type="button" className={styles.accentButton} onClick={() => close(true)}>
-              Done
+              {t("common.done")}
             </button>
           </div>
         </div>

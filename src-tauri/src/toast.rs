@@ -4,6 +4,7 @@
 //! Windows removes it once the image it offers has been freed. Its XML matches
 //! that crate's (ToastGeneric, silent), so it looks the same as the others.
 
+use crate::i18n::tr;
 use std::path::Path;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -96,8 +97,9 @@ fn xml(spec: &Spec) -> String {
     let mut x = String::from(r#"<toast><visual><binding template="ToastGeneric">"#);
     if let Some(image) = spec.image {
         x.push_str(&format!(
-            r#"<image id="1" src="{}" alt="Capture preview"/>"#,
-            escape(&format!("file:///{}", image.display()))
+            r#"<image id="1" src="{}" alt="{}"/>"#,
+            escape(&format!("file:///{}", image.display())),
+            escape(tr!("notification.preview"))
         ));
     }
     x.push_str(&format!(r#"<text id="1">{}</text>"#, escape(spec.title)));

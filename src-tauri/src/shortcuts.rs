@@ -7,6 +7,7 @@
 //! sizes, colors and fonts), never Ctrl+Alt (AltGr, which types characters),
 //! and never one of the markup's fixed shortcuts ([`FIXED`]).
 
+use crate::i18n::tr;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
@@ -65,45 +66,45 @@ impl Default for Shortcuts {
 /// take. Kept in step with `useMarkupKeys.ts`, `EditorApp.tsx` and
 /// `OverlayApp.tsx`.
 pub const FIXED: &[(&str, &str)] = &[
-    ("Ctrl+Z", "Undo"),
-    ("Ctrl+Shift+Z", "Redo"),
-    ("Ctrl+Y", "Redo"),
-    ("Ctrl+R", "Redo"),
-    ("Ctrl+A", "Select all"),
-    ("Ctrl+D", "Duplicate"),
-    ("Ctrl+B", "Bold"),
-    ("Ctrl+I", "Italic"),
-    ("Ctrl+C", "Copy"),
-    ("Ctrl+Shift+C", "Copy marks"),
-    ("Ctrl+V", "Paste"),
-    ("Ctrl+S", "Save"),
-    ("Ctrl+Shift+S", "Save as"),
-    ("Ctrl+E", "Open in editor"),
-    ("Ctrl+W", "Close the editor"),
-    ("Ctrl+N", "New capture"),
-    ("Ctrl+O", "Open an image"),
+    ("Ctrl+Z", "action.undo"),
+    ("Ctrl+Shift+Z", "action.redo"),
+    ("Ctrl+Y", "action.redo"),
+    ("Ctrl+R", "action.redo"),
+    ("Ctrl+A", "action.selectAll"),
+    ("Ctrl+D", "action.duplicate"),
+    ("Ctrl+B", "action.bold"),
+    ("Ctrl+I", "action.italic"),
+    ("Ctrl+C", "action.copy"),
+    ("Ctrl+Shift+C", "action.copyMarks"),
+    ("Ctrl+V", "action.paste"),
+    ("Ctrl+S", "action.save"),
+    ("Ctrl+Shift+S", "action.saveAs"),
+    ("Ctrl+E", "action.openEditor"),
+    ("Ctrl+W", "action.closeEditor"),
+    ("Ctrl+N", "action.newCapture"),
+    ("Ctrl+O", "action.openImage"),
 ];
 
 impl Shortcuts {
     /// Each shortcut with what it does, for messages.
     fn entries_mut(&mut self) -> [(&'static str, &mut Option<String>); 16] {
         [
-            ("Select", &mut self.select),
-            ("Pen", &mut self.pen),
-            ("Highlighter", &mut self.highlighter),
-            ("Line", &mut self.line),
-            ("Arrow", &mut self.arrow),
-            ("Rectangle", &mut self.rect),
-            ("Ellipse", &mut self.ellipse),
-            ("Text", &mut self.text),
-            ("Callout", &mut self.callout),
-            ("Redact", &mut self.redact),
-            ("Spotlight", &mut self.spotlight),
-            ("Step", &mut self.step),
-            ("Crop", &mut self.crop),
-            ("Swap colors", &mut self.swap_colors),
-            ("Eyedropper", &mut self.eyedropper),
-            ("Resize image", &mut self.resize),
+            ("tool.select", &mut self.select),
+            ("tool.pen", &mut self.pen),
+            ("tool.highlighter", &mut self.highlighter),
+            ("tool.line", &mut self.line),
+            ("tool.arrow", &mut self.arrow),
+            ("tool.rectangle", &mut self.rect),
+            ("tool.ellipse", &mut self.ellipse),
+            ("tool.text", &mut self.text),
+            ("tool.callout", &mut self.callout),
+            ("tool.redact", &mut self.redact),
+            ("tool.spotlight", &mut self.spotlight),
+            ("tool.step", &mut self.step),
+            ("tool.crop", &mut self.crop),
+            ("tool.swapColors", &mut self.swap_colors),
+            ("tool.eyedropper", &mut self.eyedropper),
+            ("tool.resize", &mut self.resize),
         ]
     }
 
@@ -118,9 +119,15 @@ impl Shortcuts {
                 *value = None;
                 continue;
             }
-            let combo = check_one(raw).map_err(|e| format!("{name}: {e}"))?;
+            let combo = check_one(raw)
+                .map_err(|e| tr!("shortcut.invalidTool", tool = tr!(name), error = e))?;
             if let Some((_, other)) = seen.iter().find(|(c, _)| *c == combo) {
-                return Err(format!("{combo} is set for both {other} and {name}."));
+                return Err(tr!(
+                    "shortcut.conflict",
+                    shortcut = combo,
+                    first = tr!(other),
+                    second = tr!(name)
+                ));
             }
             seen.push((combo.clone(), name));
             *value = Some(combo);
@@ -134,7 +141,11 @@ impl Shortcuts {
 pub fn check_one(raw: &str) -> Result<String, String> {
     let combo = normalize(raw)?;
     match FIXED.iter().find(|(f, _)| *f == combo) {
-        Some((_, what)) => Err(format!("{combo} is Vandal's shortcut for {what}.")),
+        Some((_, what)) => Err(tr!(
+            "shortcut.reserved",
+            shortcut = combo,
+            action = tr!(what)
+        )),
         None => Ok(combo),
     }
 }
@@ -149,22 +160,18 @@ fn normalize(raw: &str) -> Result<String, String> {
             "ctrl" | "control" => ctrl = true,
             "alt" => alt = true,
             "shift" => shift = true,
-            "win" | "windows" | "super" | "meta" => {
-                return Err("Win is kept for shortcuts that work anywhere in Windows.".into())
-            }
-            _ => return Err(format!("{raw} isn't a shortcut.")),
+            "win" | "windows" | "super" | "meta" => return Err(tr!("shortcut.win").into()),
+            _ => return Err(tr!("shortcut.invalid", shortcut = raw)),
         }
     }
     if ctrl && alt {
-        return Err("Ctrl+Alt types characters on many keyboards (it's AltGr).".into());
+        return Err(tr!("shortcut.altGr").into());
     }
     let mut chars = key.chars();
     let letter = match (chars.next(), chars.next()) {
         (Some(c), None) if c.is_ascii_alphabetic() => c.to_ascii_uppercase(),
-        (Some(c), None) if c.is_ascii_digit() => {
-            return Err("Number keys pick sizes, colors and fonts.".into())
-        }
-        _ => return Err("Use a letter, alone or with Ctrl, Alt or Shift.".into()),
+        (Some(c), None) if c.is_ascii_digit() => return Err(tr!("shortcut.numbers").into()),
+        _ => return Err(tr!("shortcut.letter").into()),
     };
     let mut out = String::new();
     for (held, name) in [(ctrl, "Ctrl+"), (alt, "Alt+"), (shift, "Shift+")] {

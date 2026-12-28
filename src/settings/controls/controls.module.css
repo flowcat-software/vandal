@@ -220,13 +220,19 @@
 }
 
 .segment {
-  height: 30px;
+  min-height: 30px;
   padding: 0 12px;
   border: 0;
   background: var(--button-bg);
   color: var(--text);
   font: inherit;
   cursor: default;
+}
+
+@media (max-width: 720px) {
+  .segment {
+    padding-inline: 6px;
+  }
 }
 
 .segment + .segment {
@@ -720,6 +726,7 @@
    wraps under the control instead of squeezing the label. */
 .shortcutField {
   width: 340px;
+  max-width: 100%;
 }
 
 .shortcutField .hotkeyBox {
@@ -918,7 +925,7 @@
   margin: 0;
 }
 
-/* A 306 px capture of the popup, shown smaller: sharp up to about 140% scaling. */
+/* The popup screenshots are over 300 px wide, so they stay sharp up to about 140% scaling. */
 .extensionShot {
   width: 220px;
   max-width: 100%;

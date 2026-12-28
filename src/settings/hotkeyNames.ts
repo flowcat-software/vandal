@@ -2,6 +2,8 @@
 // settings store (`Ctrl+Win+Shift+F12`, which Rust hands to the global-shortcut
 // parser), and which combinations are allowed.
 
+import { t } from "./i18n";
+
 export interface Mods {
   ctrl: boolean;
   win: boolean;
@@ -118,7 +120,7 @@ export function combo(mods: Mods, key: string): { combo: string } | { error: str
   const label = modsLabel(mods);
   if (!label && !worksAlone(key)) {
     return {
-      error: `Add Ctrl, Alt, Shift or Win: ${key} on its own would stop working for typing.`,
+      error: t("settings.shortcut.requireModifier", { key }),
     };
   }
   return { combo: label ? `${label}+${key}` : key };

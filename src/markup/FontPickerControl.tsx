@@ -1,3 +1,4 @@
+import { useTranslation } from "../shared/i18n";
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import type { FontPicker } from "../shared/ipc";
 import { Dropdown } from "./Dropdown";
@@ -31,11 +32,12 @@ export function FontPickerControl(props: Props) {
 }
 
 function FontDropdown({ fonts, value, hints, onPick }: Props) {
+  const t = useTranslation();
   return (
     <Dropdown
       className={`${styles.dropdown} ${styles.fontButton}`}
       menuClassName={styles.fontMenu}
-      title={`Font${hints ? " (Alt+1…0, Alt+↑↓)" : ""}`}
+      title={t("font.font") + (hints ? " (Alt+1…0, Alt+↑↓)" : "")}
       onClose={refocusTextEditor}
       button={
         <span className={styles.fontName} style={{ fontFamily: `"${value}"` }}>
@@ -70,6 +72,7 @@ function FontList({
   hints: boolean;
   onPick: (family: string) => void;
 }) {
+  const t = useTranslation();
   const [filter, setFilter] = useState("");
   const listRef = useRef<HTMLDivElement>(null);
   const shown = filter
@@ -124,11 +127,12 @@ function FontList({
             // Typing here doesn't end the text being edited.
             {...{ [KEEPS_TEXT_EDITING]: "" }}
             autoFocus
-            placeholder="Type to filter…"
-            aria-label="Filter fonts"
+            placeholder={t("font.filter")}
+            aria-label={t("font.filterLabel")}
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
             onKeyDown={(e) => {
+              if (e.nativeEvent.isComposing) return;
               if (e.key === "Enter" && shown.length) {
                 e.preventDefault();
                 onPick(shown[0]);
@@ -157,7 +161,7 @@ function FontList({
             {keys.has(f) && <span className={styles.menuKey}>{keys.get(f)}</span>}
           </button>
         ))}
-        {!shown.length && <div className={styles.menuEmpty}>No fonts match</div>}
+        {!shown.length && <div className={styles.menuEmpty}>{t("font.none")}</div>}
       </div>
     </>
   );
@@ -165,6 +169,7 @@ function FontList({
 
 /** A custom list of up to 10 fonts as a stepped slider, with the name under it in that font. */
 function FontSlider({ fonts, value, showKeys, hints, onPick }: Props) {
+  const t = useTranslation();
   const trackRef = useRef<HTMLDivElement>(null);
   const n = fonts.length;
   const i = Math.max(0, fonts.indexOf(value));
@@ -201,9 +206,9 @@ function FontSlider({ fonts, value, showKeys, hints, onPick }: Props) {
         className={styles.track}
         style={{ width: TRACK_WIDTH }}
         role="slider"
-        aria-label="Font"
+        aria-label={t("font.font")}
         aria-valuetext={value}
-        title={`Font${hints ? " (Alt+1…0, Alt+↑↓)" : ""}`}
+        title={t("font.font") + (hints ? " (Alt+1…0, Alt+↑↓)" : "")}
         onPointerDown={onPointerDown}
       >
         <span className={styles.trackBg} />

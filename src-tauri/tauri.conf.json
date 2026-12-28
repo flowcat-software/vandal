@@ -47,6 +47,7 @@
       },
       "nsis": {
         "installMode": "currentUser",
+        "languages": ["English", "SimpChinese"],
         "installerHooks": "./windows/hooks.nsh",
         "installerIcon": "icons/icon.ico",
         "headerImage": "./windows/nsis-header.bmp",

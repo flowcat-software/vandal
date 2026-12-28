@@ -27,7 +27,7 @@ export async function startRegion(msg: RegionStart) {
   const view = { w: innerWidth, h: innerHeight };
   // Image pixels per CSS pixel: the device pixel ratio, page zoom included.
   const scale = frame.width / view.w;
-  const fmt = new Intl.NumberFormat();
+  const fmt = new Intl.NumberFormat(msg.lang);
 
   // DOM
   const { host, root } = topLayerHost(
@@ -45,21 +45,30 @@ export async function startRegion(msg: RegionStart) {
   const sel = el("div", { class: "sel", hidden: "" });
   for (const h of HANDLES) sel.append(el("div", { class: "handle", "data-h": h }));
   const size = el("div", { class: "size", hidden: "" });
-  const cancelBtn = el("button", { type: "button" }, "Cancel", el("kbd", {}, "Esc"));
+  const cancelBtn = el("button", { type: "button" }, msg.labels.cancel, el("kbd", {}, "Esc"));
   const captureBtn = el(
     "button",
     { type: "button", class: "primary" },
-    "Capture",
+    msg.labels.capture,
     el("kbd", {}, "Enter"),
   );
   const bar = el("div", { class: "bar", hidden: "" }, cancelBtn, captureBtn);
   const hint = el(
     "div",
     { class: "hint" },
-    el("span", {}, "Drag to pick an area"),
-    el("span", {}, el("kbd", {}, "Esc"), "cancel"),
+    el("span", {}, msg.labels.drag),
+    el("span", {}, el("kbd", {}, "Esc"), msg.labels.cancelHint),
   );
-  const ov = el("div", { class: "ov", tabindex: "-1" }, canvas, dim, sel, size, bar, hint);
+  const ov = el(
+    "div",
+    { class: "ov", tabindex: "-1", lang: msg.lang },
+    canvas,
+    dim,
+    sel,
+    size,
+    bar,
+    hint,
+  );
   root.append(el("style", {}, css), ov);
   showHost(host);
   ov.focus({ preventScroll: true });
@@ -124,7 +133,7 @@ export async function startRegion(msg: RegionStart) {
     frame.close();
     const blob = await out.convertToBlob({ type: "image/png" });
     const done: RegionDone = { type: "region:done", image: await blobToDataUrl(blob) };
-    if (msg.copy) Object.assign(done, await copyImage(blob));
+    if (msg.copy) Object.assign(done, await copyImage(blob, msg));
     await chrome.runtime.sendMessage(done);
   }
 
